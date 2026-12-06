@@ -19,7 +19,7 @@ h1{font-size:21px;margin:6px 0 14px;font-weight:700}h2{font-size:16px;margin:26p
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
 .tot.t3{grid-template-columns:repeat(3,1fr);gap:8px}.t3 .box{padding:8px 10px}.t3 .box b{font-size:17px}
 .box small{color:var(--mut);display:block;font-size:12px}.box b{font-size:20px;font-variant-numeric:tabular-nums}
-.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}.box b small,.bc dd small{font-size:11px;font-weight:600}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .bc{display:block;text-decoration:none;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px;cursor:pointer}
 .bc:hover{border-color:var(--acc)}.bc h3{margin:0 0 4px;font-size:16px}
@@ -40,13 +40,14 @@ button.x{color:var(--neg);padding:2px 7px;border-color:transparent;background:tr
 .tw{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow-x:auto}
 table{border-collapse:collapse;width:100%;table-layout:fixed}
 th{font-size:11px;color:var(--mut);font-weight:600;padding:6px 3px;text-align:right;background:#fafafb;border-bottom:1px solid var(--line)}
-td{padding:3px 2px;border-bottom:1px solid var(--line)}
-tr:last-child td{border-bottom:0}
+td{padding:5px 2px;border-bottom:2px solid #cfd6df;vertical-align:middle}
+.ta{width:100%;border:1px solid transparent;border-radius:6px;background:transparent;resize:none;overflow:hidden;font:inherit;font-size:13px;line-height:1.45;padding:4px 3px;color:var(--ink);display:block}.ta:hover{border-color:var(--line)}.ta:focus{background:#fff;outline:2px solid var(--acc)}
+
 td input,td select{font-size:13px;padding:4px 3px;border-color:transparent;background:transparent}
 td input:hover,td select:hover{border-color:var(--line)}
 td input:focus,td select:focus{background:#fff}
-td input[type=date]{font-size:11.5px;padding:4px 1px}
-tr.r1 td{border-bottom:0}tr.r2 td{padding-bottom:6px}tr.r2 input{color:var(--mut)}
+td input[list]{font-size:12px;padding:4px 2px}
+td input[type=date]{font-size:11px;padding:4px 0}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .chip{background:#fff;border:1px solid var(--line);border-radius:14px;padding:1px 10px;font-size:13px}.chip b{font-variant-numeric:tabular-nums}
 .empty{padding:14px;text-align:center;color:var(--mut)}
@@ -90,7 +91,9 @@ const pid=id=>D.p.find(p=>p.id===id);
 const pnm=id=>{const p=pid(id);return p?p.n:'؟'};
 const ofP=(a,id)=>D[a].filter(x=>x.p===id);
 const inR=d=>(!G.f||(d||'')>=G.f)&&(!G.t||(d||'')<=G.t);
-const bal=(v,pos,neg)=>v<0?`<span class="neg">${neg} ${f2(-v)}</span>`:`<span class="pos">${f2(v)}</span>`;
+const bal=v=>Math.abs(v)<0.005?'<span class="mut">0</span>':v>0?`<span class="neg">${f2(v)} <small>مدين</small></span>`:`<span class="pos">${f2(-v)} <small>دائن</small></span>`;
+const bt=v=>Math.abs(v)<0.005?'مسدد':v>0?'مدين':'دائن';
+const bc=v=>Math.abs(v)<0.005?'':v>0?'neg':'pos';
 const stat=id=>{const c=sum(ofP('c',id)),x=sum(ofP('x',id)),l=sum(ofP('l',id)),r=sum(ofP('r',id));return{c,x,l,r,cr:c-x,lr:l-r}};
 const sortD=a=>a.slice().sort((p,q)=>(p.d||'9999').localeCompare(q.d||'9999'));
 
@@ -120,15 +123,11 @@ const cell=(a,it,f,type,ph)=>{
   if(type=='P')return`<select data-a="${a}" data-id="${it.id}" data-f="${f}">${D.p.map(p=>`<option value="${p.id}"${p.id===it[f]?' selected':''}>${esc(p.n)}</option>`).join('')}</select>`;
   if(type=='o')return`<select data-a="${a}" data-id="${it.id}" data-f="${f}">${['داخل','خارج'].map(o=>`<option${o==it[f]?' selected':''}>${o}</option>`).join('')}</select>`;
   if(type=='s')return`<select data-a="${a}" data-id="${it.id}" data-f="${f}">${['','معلقة','تم'].map(o=>`<option${o==it[f]?' selected':''}>${o}</option>`).join('')}</select>`;
-  return`<input placeholder="${ph||''}" data-a="${a}" data-id="${it.id}" data-f="${f}" value="${esc(it[f])}">`;
+  return`<textarea rows="1" class="ta" placeholder="${ph||''}" data-a="${a}" data-id="${it.id}" data-f="${f}">${esc(it[f])}</textarea>`;
 };
 const tbl=(a,items,cols)=>{
   if(!items.length)return'<div class="tw"><div class="empty">لا يوجد</div></div>';
   return`<div class="tw"><table><colgroup>${cols.map(c=>`<col style="width:${c[3]}%">`).join('')}<col style="width:28px"></colgroup><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>${sortD(items).map(it=>`<tr>${cols.map(c=>`<td>${cell(a,it,c[0],c[2])}</td>`).join('')}<td><button class="x" data-act="del" data-a="${a}" data-id="${it.id}">×</button></td></tr>`).join('')}</table></div>`;
-};
-const tbl2=(a,items,top,bot)=>{
-  if(!items.length)return'<div class="tw"><div class="empty">لا يوجد</div></div>';
-  return`<div class="tw"><table><colgroup>${top.map(c=>`<col style="width:${c[3]}%">`).join('')}<col style="width:28px"></colgroup><tr>${top.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>${sortD(items).map(it=>`<tr class="r1">${top.map(c=>`<td>${cell(a,it,c[0],c[2],c[1])}</td>`).join('')}<td rowspan="2"><button class="x" data-act="del" data-a="${a}" data-id="${it.id}">×</button></td></tr><tr class="r2">${bot.map(c=>`<td colspan="${c[3]}">${cell(a,it,c[0],c[2],c[1])}</td>`).join('')}</tr>`).join('')}</table></div>`;
 };
 const secH=(t,a,p,lbl)=>`<h2><span>${t}</span><button class="p" data-act="add" data-a="${a}" data-p="${p||''}">+ ${lbl||'إضافة'}</button></h2>`;
 const groupChips=(items,f,title)=>{
@@ -148,27 +147,31 @@ const route=()=>{const h=location.hash.slice(1);
 const nav=()=>{$('nv').innerHTML=[['','الرئيسية','home'],['x','المصاريف','x'],['u','المجهول','u']].map(([h,l,t])=>`<a href="#${h}" class="${CUR.t==t||(t=='home'&&CUR.t=='p')?'on':''}">${l}</a>`).join('')+'<span class="sp"></span><span id="st"></span>'+(ON?'<button data-act="out">خروج</button>':'')};
 const homeSum=()=>{
   const c=sum(D.c),x=sum(D.x),l=sum(D.l),r=sum(D.r),ui=sum(D.u.filter(z=>z.o=='داخل')),uo=sum(D.u.filter(z=>z.o=='خارج'));
-  return`<div class="tot"><div class="box"><small>العهد الباقية مع الأشخاص</small><b class="${cl(c-x)}">${f2(c-x)}</b></div><div class="box"><small>السلف المتبقية على الأشخاص</small><b class="${cl(l-r)}">${f2(l-r)}</b></div><div class="box"><small>المجهول (داخل)</small><b class="pos">${f2(ui)}</b></div><div class="box"><small>المجهول (خارج)</small><b class="neg">${f2(uo)}</b></div></div>`};
-const pgHome=()=>`<h1>عهد وسلف غسان القابضة</h1><div id="sm">${homeSum()}</div><h2>الأشخاص</h2><div class="grid">${D.p.map(p=>{const s=stat(p.id);return`<a class="bc" href="#p/${p.id}"><h3>${esc(p.n)}</h3><dl><dt>الباقي معه من العهدة</dt><dd>${bal(s.cr,'','له عندك')}</dd><dt>المتبقي عليه من السلفة</dt><dd>${bal(s.lr,'','له عندك')}</dd></dl></a>`}).join('')}<div class="bc add" data-act="addP">+ شخص جديد</div></div><div class="ft"><button data-act="exp">⬇ نسخة احتياطية (Excel)</button><button data-act="imp">⬆ استيراد من Excel</button></div>`;
+  return`<div class="tot"><div class="box"><small>رصيد العهد (الأشخاص)</small><b>${bal(c-x)}</b></div><div class="box"><small>رصيد السلف (الأشخاص)</small><b>${bal(l-r)}</b></div><div class="box"><small>المجهول (داخل)</small><b class="pos">${f2(ui)}</b></div><div class="box"><small>المجهول (خارج)</small><b class="neg">${f2(uo)}</b></div></div>`};
+const pgHome=()=>`<h1>عهد وسلف غسان القابضة</h1><div id="sm">${homeSum()}</div><h2>الأشخاص</h2><div class="mut" style="margin:-4px 0 8px;font-size:13px"><b class="neg">مدين</b> = عليه للشركة &nbsp;·&nbsp; <b class="pos">دائن</b> = له عند الشركة</div><div class="grid">${D.p.map(p=>{const s=stat(p.id);return`<a class="bc" href="#p/${p.id}"><h3>${esc(p.n)}</h3><dl><dt>رصيد العهدة</dt><dd>${bal(s.cr)}</dd><dt>رصيد السلفة</dt><dd>${bal(s.lr)}</dd></dl></a>`}).join('')}<div class="bc add" data-act="addP">+ شخص جديد</div></div><div class="ft"><button data-act="exp">⬇ نسخة احتياطية (Excel)</button><button data-act="imp">⬆ استيراد من Excel</button></div>`;
 const pSum=id=>{const s=stat(id),xs=ofP('x',id).filter(x=>inR(x.d));
-  return`<div class="mut">العهدة</div><div class="tot t3"><div class="box"><small>استلم</small><b>${f2(s.c)}</b></div><div class="box"><small>صرف</small><b>${f2(s.x)}</b></div><div class="box"><small>${s.cr<0?'له عندك (صرف زيادة)':'الباقي معه'}</small><b class="${cl(s.cr)}">${f2(Math.abs(s.cr))}</b></div></div>
-<div class="mut" style="margin-top:12px">السلفة</div><div class="tot t3"><div class="box"><small>أخذ سلفة</small><b>${f2(s.l)}</b></div><div class="box"><small>سدّد</small><b>${f2(s.r)}</b></div><div class="box"><small>${s.lr<0?'له عندك (سدد زيادة)':'المتبقي عليه'}</small><b class="${cl(s.lr)}">${f2(Math.abs(s.lr))}</b></div></div>`};
+  return`<div class="mut">العهدة</div><div class="tot t3"><div class="box"><small>استلم</small><b>${f2(s.c)}</b></div><div class="box"><small>صرف</small><b>${f2(s.x)}</b></div><div class="box"><small>الرصيد</small><b>${bal(s.cr)}</b></div></div>
+<div class="mut" style="margin-top:12px">السلفة</div><div class="tot t3"><div class="box"><small>أخذ سلفة</small><b>${f2(s.l)}</b></div><div class="box"><small>سدّد</small><b>${f2(s.r)}</b></div><div class="box"><small>الرصيد</small><b>${bal(s.lr)}</b></div></div>`};
 const pSumP=id=>{const xs=ofP('x',id).filter(x=>inR(x.d));return`<div class="box"><small>مصروف الفترة المختارة</small><b>${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}`};
 const pgP=id=>{const p=pid(id),xs=ofP('x',id).filter(x=>inR(x.d));
   return`<a href="#" class="mut">→ الرئيسية</a><h1><input class="ti" data-act="ren" value="${esc(p.n)}"> </h1><div class="bar"><button data-act="stmt" data-id="${id}">⬇ كشف حساب (Excel)</button><button data-act="prn">🖨 طباعة</button><button class="x" data-act="delP" data-id="${id}">حذف الشخص</button></div><div id="sm">${pSum(id)}</div><div class="jb"><button data-act="jump" data-t="sec_c">العهدة</button><button data-act="jump" data-t="sec_l">السلف</button><button data-act="jump" data-t="sec_r">التسديد</button><button data-act="jump" data-t="sec_x">المصاريف</button></div><div id="sec_c"></div>${secH('العهدة المستلمة (فلوس استلمها)','c',id,'استلام عهدة')}${tbl('c',ofP('c',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
 <div id="sec_l"></div>${secH('السلف (فلوس أخذها سلفة)','l',id,'سلفة جديدة')}${tbl('l',ofP('l',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
 <div id="sec_r"></div>${secH('تسديد السلفة (فلوس رجّعها)','r',id,'تسديد')}${tbl('r',ofP('r',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
-<div id="sec_x"></div>${secH('المصاريف','x',id,'مصروف')}${pBar()}<div id="sp">${pSumP(id)}</div><div style="height:8px"></div>${tbl2('x',xs,[['d','التاريخ','d',36],['m','المبلغ','n',26],['pr','المشروع','j',38]],[['t','ملاحظة','',3]])}
+<div id="sec_x"></div>${secH('المصاريف','x',id,'مصروف')}${pBar()}<div id="sp">${pSumP(id)}</div><div style="height:8px"></div>${tbl('x',xs,[['d','التاريخ','d',27],['m','المبلغ','n',12],['pr','المشروع','j',26],['t','ملاحظة','',35]])}
 `};
 G.q=G.q||'';
 const xAll=()=>D.x.filter(x=>inR(x.d)&&(!G.q||[x.pr,x.t,pnm(x.p)].join(' ').includes(G.q)));
 const xSum=()=>{const xs=xAll();return`<div class="box"><small>مجموع المصاريف في الفترة</small><b class="neg">${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}${groupChips(xs.map(x=>({m:x.m,n:pnm(x.p)})),'n','حسب الشخص')}`};
-const pgX=()=>`<h1>المصاريف</h1>${pBar(`<input id="qs" placeholder="🔍 بحث (مشروع، ملاحظة، اسم)" value="${esc(G.q)}" style="width:210px">`)}<div id="sm">${xSum()}</div>${secH('كل المصاريف','x',D.p[0]?D.p[0].id:'','مصروف')}${tbl2('x',xAll(),[['d','التاريخ','d',28],['p','الشخص','P',24],['m','المبلغ','n',20],['pr','المشروع','j',28]],[['t','ملاحظة','',4]])}`;
+const pgX=()=>`<h1>المصاريف</h1>${pBar(`<input id="qs" placeholder="🔍 بحث (مشروع، ملاحظة، اسم)" value="${esc(G.q)}" style="width:210px">`)}<div id="sm">${xSum()}</div>${secH('كل المصاريف','x',D.p[0]?D.p[0].id:'','مصروف')}${tbl('x',xAll(),[['d','التاريخ','d',22],['p','الشخص','P',16],['m','المبلغ','n',13],['pr','المشروع','j',20],['t','ملاحظة','',29]])}`;
 const uAll=()=>D.u.filter(z=>inR(z.d)&&(!G.s||z.s==G.s));
 const uSum=()=>{const a=uAll(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));return`<div class="tot"><div class="box"><small>داخل</small><b class="pos">${f2(i)}</b></div><div class="box"><small>خارج</small><b class="neg">${f2(o)}</b></div><div class="box"><small>الفرق (داخل − خارج)</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`};
-const pgU=()=>`<h1>المبالغ المجهولة</h1>${pBar(`<label>الحالة</label><select id="us" style="width:110px"><option value="">الكل</option><option${G.s=='معلقة'?' selected':''}>معلقة</option><option${G.s=='تم'?' selected':''}>تم</option></select>`)}<div id="sm">${uSum()}</div>${secH('الحركات','u','','حركة')}${tbl2('u',uAll(),[['d','التاريخ','d',32],['m','المبلغ','n',22],['o','العملية','o',22],['s','الحالة','s',24]],[['t','ملاحظة','',4]])}`;
+const pgU=()=>`<h1>المبالغ المجهولة</h1>${pBar(`<label>الحالة</label><select id="us" style="width:110px"><option value="">الكل</option><option${G.s=='معلقة'?' selected':''}>معلقة</option><option${G.s=='تم'?' selected':''}>تم</option></select>`)}<div id="sm">${uSum()}</div>${secH('الحركات','u','','حركة')}${tbl('u',uAll(),[['d','التاريخ','d',24],['m','المبلغ','n',14],['o','العملية','o',14],['t','ملاحظة','',32],['s','الحالة','s',16]])}`;
+const grow=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
+const growAll=()=>document.querySelectorAll('textarea.ta').forEach(grow);
 const render=()=>{lists();nav();
-  $('app').innerHTML=CUR.t=='p'?pgP(CUR.id):CUR.t=='x'?pgX():CUR.t=='u'?pgU():pgHome()};
+  $('app').innerHTML=CUR.t=='p'?pgP(CUR.id):CUR.t=='x'?pgX():CUR.t=='u'?pgU():pgHome();growAll()};
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('ta'))grow(e.target)});
+window.addEventListener('resize',()=>growAll());
 const refSum=()=>{const e=$('sm');if(!e)return;
   const sp=$('sp');if(sp&&CUR.t=='p')sp.innerHTML=pSumP(CUR.id);
   e.innerHTML=CUR.t=='p'?pSum(CUR.id):CUR.t=='x'?xSum():CUR.t=='u'?uSum():homeSum();lists()};
@@ -274,16 +277,15 @@ const mkSheet=(name,head,types,data,widths,tab,total)=>{
 const exportX=pidv=>{
   const own=a=>pidv?ofP(a,pidv):D[a],P=x=>pnm(x.p),sheets=[];
   const people=pidv?[pid(pidv)]:D.p;
-  const sr=[['الشخص','استلم عهدة','صرف','الباقي من العهدة','أخذ سلفة','سدد','المتبقي من السلفة']];
-  const tc=(v,i)=>({v:N(v),s:v<0?9:8});
-  sr.length=0;sr.push(['الشخص','استلم عهدة','صرف','الباقي من العهدة','أخذ سلفة','سدد','المتبقي من السلفة'].map(h=>({v:h,s:1})));
+    const tc=(v,i)=>({v:N(v),s:v<0?9:8});
+  const sr=[['الشخص','استلم عهدة','صرف','رصيد العهدة','حالة العهدة','أخذ سلفة','سدد','رصيد السلفة','حالة السلفة'].map(h=>({v:h,s:1}))];
   const T=[0,0,0,0,0,0,0];
   people.forEach((p,i)=>{const t=stat(p.id),z=i%2==1;
-    [t.c,t.x,t.cr,t.l,t.r,t.lr].forEach((v,j)=>T[j+1]+=v);
-    sr.push([{v:p.n,s:z?3:2},{v:t.c,s:z?5:4},{v:t.x,s:z?5:4},{v:t.cr,s:t.cr<0?9:8},{v:t.l,s:z?5:4},{v:t.r,s:z?5:4},{v:t.lr,s:t.lr<0?9:8}])});
+    T[1]+=t.c;T[2]+=t.x;T[3]+=t.cr;T[5]+=t.l;T[6]+=t.r;T[7]+=t.lr;
+    sr.push([{v:p.n,s:z?3:2},{v:t.c,s:z?5:4},{v:t.x,s:z?5:4},{v:t.cr,s:t.cr>0.004?9:8},{v:bt(t.cr),s:z?11:10},{v:t.l,s:z?5:4},{v:t.r,s:z?5:4},{v:t.lr,s:t.lr>0.004?9:8},{v:bt(t.lr),s:z?11:10}])});
   const n=people.length+1;
-  sr.push([{v:'الإجمالي',s:6},...[1,2,3,4,5,6].map(j=>({v:T[j],f:`SUM(${colL(j)}2:${colL(j)}${Math.max(n,2)})`,s:7}))]);
-  sheets.push(['الملخص',sr,[20,16,16,18,16,16,20],'0F766E',false]);
+  sr.push([{v:'الإجمالي',s:6},...[1,2,3,4,5,6,7,8].map(j=>[4,8].includes(j)?{v:'',s:6}:{v:T[j],f:`SUM(${colL(j)}2:${colL(j)}${Math.max(n,2)})`,s:7})]);
+  sheets.push(['الملخص',sr,[20,16,16,16,14,16,16,16,14],'0F766E',false]);
   const srt=a=>sortD(own(a));
   const pj={};srt('x').forEach(x=>{const k=(x.pr||'').trim()||'بدون مشروع';(pj[k]=pj[k]||{n:0,m:0});pj[k].n++;pj[k].m+=N(x.m)});
   sheets.push(mkSheet('حسب المشروع',['المشروع','عدد المصاريف','المجموع'],['t','n','n'],Object.entries(pj).sort((a,b)=>b[1].m-a[1].m).map(([k,v])=>[k,v.n,v.m]),[34,16,18],'7C3AED',[1,2]));
