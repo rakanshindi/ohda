@@ -17,6 +17,7 @@ main{max-width:900px;margin:0 auto;padding:18px 12px 60px}
 h1{font-size:21px;margin:6px 0 14px;font-weight:700}h2{font-size:16px;margin:26px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
 .tot{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
 .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px}
+.tot.t3{grid-template-columns:repeat(3,1fr);gap:8px}.t3 .box{padding:8px 10px}.t3 .box b{font-size:17px}
 .box small{color:var(--mut);display:block;font-size:12px}.box b{font-size:20px;font-variant-numeric:tabular-nums}
 .pos{color:var(--pos)}.neg{color:var(--neg)}.mut{color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
@@ -53,6 +54,8 @@ tr.r1 td{border-bottom:0}tr.r2 td{padding-bottom:6px}tr.r2 input{color:var(--mut
 #lg form{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:340px;display:grid;gap:10px}
 #lg[hidden]{display:none}
 #st{font-size:12px;color:var(--mut)}
+.bar{display:flex;gap:8px;margin:-6px 0 12px}
+@media print{nav,.bar,.pf,button,#st{display:none!important}body{background:#fff}.tw{border:0}input,select{border:0!important;appearance:none}}
 .ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:30px}
 </style>
 </head>
@@ -85,6 +88,7 @@ const pid=id=>D.p.find(p=>p.id===id);
 const pnm=id=>{const p=pid(id);return p?p.n:'؟'};
 const ofP=(a,id)=>D[a].filter(x=>x.p===id);
 const inR=d=>(!G.f||(d||'')>=G.f)&&(!G.t||(d||'')<=G.t);
+const bal=(v,pos,neg)=>v<0?`<span class="neg">${neg} ${f2(-v)}</span>`:`<span class="pos">${f2(v)}</span>`;
 const stat=id=>{const c=sum(ofP('c',id)),x=sum(ofP('x',id)),l=sum(ofP('l',id)),r=sum(ofP('r',id));return{c,x,l,r,cr:c-x,lr:l-r}};
 const sortD=a=>a.slice().sort((p,q)=>(p.d||'9999').localeCompare(q.d||'9999'));
 
@@ -124,7 +128,7 @@ const tbl2=(a,items,top,bot)=>{
   if(!items.length)return'<div class="tw"><div class="empty">لا يوجد</div></div>';
   return`<div class="tw"><table><colgroup>${top.map(c=>`<col style="width:${c[3]}%">`).join('')}<col style="width:28px"></colgroup><tr>${top.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>${sortD(items).map(it=>`<tr class="r1">${top.map(c=>`<td>${cell(a,it,c[0],c[2],c[1])}</td>`).join('')}<td rowspan="2"><button class="x" data-act="del" data-a="${a}" data-id="${it.id}">×</button></td></tr><tr class="r2">${bot.map(c=>`<td colspan="${c[3]}">${cell(a,it,c[0],c[2],c[1])}</td>`).join('')}</tr>`).join('')}</table></div>`;
 };
-const secH=(t,a,p,extra)=>`<h2>${t}<button class="p" data-act="add" data-a="${a}" data-p="${p||''}">+ إضافة</button>${extra||''}</h2>`;
+const secH=(t,a,p,lbl)=>`<h2><span>${t}</span><button class="p" data-act="add" data-a="${a}" data-p="${p||''}">+ ${lbl||'إضافة'}</button></h2>`;
 const groupChips=(items,f,title)=>{
   const m={};items.forEach(x=>{const k=(x[f]||'').trim()||'غير محدد';m[k]=(m[k]||0)+N(x.m)});
   const e=Object.entries(m).filter(e=>Math.abs(e[1])>0.004).sort((a,b)=>b[1]-a[1]);
@@ -142,30 +146,34 @@ const route=()=>{const h=location.hash.slice(1);
 const nav=()=>{$('nv').innerHTML=[['','الرئيسية','home'],['x','المصاريف','x'],['u','المجهول','u']].map(([h,l,t])=>`<a href="#${h}" class="${CUR.t==t||(t=='home'&&CUR.t=='p')?'on':''}">${l}</a>`).join('')+'<span class="sp"></span><span id="st"></span>'+(ON?'<button data-act="out">خروج</button>':'')};
 const homeSum=()=>{
   const c=sum(D.c),x=sum(D.x),l=sum(D.l),r=sum(D.r),ui=sum(D.u.filter(z=>z.o=='داخل')),uo=sum(D.u.filter(z=>z.o=='خارج'));
-  return`<div class="tot"><div class="box"><small>متبقي السلفة</small><b class="${cl(l-r)}">${f2(l-r)}</b></div><div class="box"><small>متبقي العهد</small><b class="${cl(c-x)}">${f2(c-x)}</b></div><div class="box"><small>المجهول داخل</small><b class="pos">${f2(ui)}</b></div><div class="box"><small>المجهول خارج</small><b class="neg">${f2(uo)}</b></div></div>`};
-const pgHome=()=>`<h1>عهد وسلف غسان القابضة</h1><div id="sm">${homeSum()}</div><h2>الأشخاص</h2><div class="grid">${D.p.map(p=>{const s=stat(p.id);return`<a class="bc" href="#p/${p.id}"><h3>${esc(p.n)}</h3><dl><dt>متبقي العهدة</dt><dd class="${cl(s.cr)}">${f2(s.cr)}</dd><dt>متبقي السلفة</dt><dd class="${cl(s.lr)}">${f2(s.lr)}</dd></dl></a>`}).join('')}<div class="bc add" data-act="addP">+ شخص جديد</div></div><div class="ft"><button data-act="exp">⬇ نسخة احتياطية</button><button data-act="imp">⬆ استيراد</button></div>`;
+  return`<div class="tot"><div class="box"><small>العهد الباقية مع الأشخاص</small><b class="${cl(c-x)}">${f2(c-x)}</b></div><div class="box"><small>السلف المتبقية على الأشخاص</small><b class="${cl(l-r)}">${f2(l-r)}</b></div><div class="box"><small>المجهول (داخل)</small><b class="pos">${f2(ui)}</b></div><div class="box"><small>المجهول (خارج)</small><b class="neg">${f2(uo)}</b></div></div>`};
+const pgHome=()=>`<h1>عهد وسلف غسان القابضة</h1><div id="sm">${homeSum()}</div><h2>الأشخاص</h2><div class="grid">${D.p.map(p=>{const s=stat(p.id);return`<a class="bc" href="#p/${p.id}"><h3>${esc(p.n)}</h3><dl><dt>الباقي معه من العهدة</dt><dd>${bal(s.cr,'','له عندك')}</dd><dt>المتبقي عليه من السلفة</dt><dd>${bal(s.lr,'','له عندك')}</dd></dl></a>`}).join('')}<div class="bc add" data-act="addP">+ شخص جديد</div></div><div class="ft"><button data-act="exp">⬇ نسخة احتياطية</button><button data-act="imp">⬆ استيراد</button></div>`;
 const pSum=id=>{const s=stat(id),xs=ofP('x',id).filter(x=>inR(x.d));
-  return`<div class="tot"><div class="box"><small>العهدة المستلمة</small><b>${f2(s.c)}</b></div><div class="box"><small>كل المصروف</small><b>${f2(s.x)}</b></div><div class="box"><small>متبقي العهدة</small><b class="${cl(s.cr)}">${f2(s.cr)}</b></div><div class="box"><small>السلفة</small><b>${f2(s.l)}</b></div><div class="box"><small>المسترد</small><b>${f2(s.r)}</b></div><div class="box"><small>متبقي السلفة</small><b class="${cl(s.lr)}">${f2(s.lr)}</b></div></div><div class="box" style="margin-top:10px"><small>مصروف الفترة المختارة</small><b class="neg">${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}`};
+  return`<div class="mut">العهدة</div><div class="tot t3"><div class="box"><small>استلم</small><b>${f2(s.c)}</b></div><div class="box"><small>صرف</small><b>${f2(s.x)}</b></div><div class="box"><small>${s.cr<0?'له عندك (صرف زيادة)':'الباقي معه'}</small><b class="${cl(s.cr)}">${f2(Math.abs(s.cr))}</b></div></div>
+<div class="mut" style="margin-top:12px">السلفة</div><div class="tot t3"><div class="box"><small>أخذ سلفة</small><b>${f2(s.l)}</b></div><div class="box"><small>سدّد</small><b>${f2(s.r)}</b></div><div class="box"><small>${s.lr<0?'له عندك (سدد زيادة)':'المتبقي عليه'}</small><b class="${cl(s.lr)}">${f2(Math.abs(s.lr))}</b></div></div>`};
+const pSumP=id=>{const xs=ofP('x',id).filter(x=>inR(x.d));return`<div class="box"><small>مصروف الفترة المختارة</small><b>${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}`};
 const pgP=id=>{const p=pid(id),xs=ofP('x',id).filter(x=>inR(x.d));
-  return`<a href="#" class="mut">→ الرئيسية</a><h1><input class="ti" data-act="ren" value="${esc(p.n)}"> <button class="x" data-act="delP" data-id="${id}">حذف الشخص</button></h1><div id="sm">${pSum(id)}</div>${pBar()}
-${secH('المصاريف','x',id)}${tbl2('x',xs,[['d','التاريخ','d',36],['m','المبلغ','n',26],['pr','المشروع','j',38]],[['t','ملاحظة','',3]])}
-${secH('العهدة المستلمة','c',id)}${tbl('c',ofP('c',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
-${secH('السلفة','l',id)}${tbl('l',ofP('l',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
-${secH('المسترد من السلفة','r',id)}${tbl('r',ofP('r',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}`};
-const xAll=()=>D.x.filter(x=>inR(x.d));
+  return`<a href="#" class="mut">→ الرئيسية</a><h1><input class="ti" data-act="ren" value="${esc(p.n)}"> </h1><div class="bar"><button data-act="stmt" data-id="${id}">⬇ كشف حساب (Excel)</button><button data-act="prn">🖨 طباعة</button><button class="x" data-act="delP" data-id="${id}">حذف الشخص</button></div><div id="sm">${pSum(id)}</div>${secH('المصاريف','x',id,'مصروف')}${pBar()}<div id="sp">${pSumP(id)}</div><div style="height:8px"></div>${tbl2('x',xs,[['d','التاريخ','d',36],['m','المبلغ','n',26],['pr','المشروع','j',38]],[['t','ملاحظة','',3]])}
+${secH('العهدة المستلمة (فلوس استلمها)','c',id,'استلام عهدة')}${tbl('c',ofP('c',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
+${secH('السلف (فلوس أخذها سلفة)','l',id,'سلفة جديدة')}${tbl('l',ofP('l',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
+${secH('تسديد السلفة (فلوس رجّعها)','r',id,'تسديد')}${tbl('r',ofP('r',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}`};
+G.q=G.q||'';
+const xAll=()=>D.x.filter(x=>inR(x.d)&&(!G.q||[x.pr,x.t,pnm(x.p)].join(' ').includes(G.q)));
 const xSum=()=>{const xs=xAll();return`<div class="box"><small>مجموع المصاريف في الفترة</small><b class="neg">${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}${groupChips(xs.map(x=>({m:x.m,n:pnm(x.p)})),'n','حسب الشخص')}`};
-const pgX=()=>`<h1>المصاريف</h1>${pBar()}<div id="sm">${xSum()}</div>${secH('كل المصاريف','x',D.p[0]?D.p[0].id:'')}${tbl2('x',xAll(),[['d','التاريخ','d',28],['p','الشخص','P',24],['m','المبلغ','n',20],['pr','المشروع','j',28]],[['t','ملاحظة','',4]])}`;
+const pgX=()=>`<h1>المصاريف</h1>${pBar(`<input id="qs" placeholder="🔍 بحث (مشروع، ملاحظة، اسم)" value="${esc(G.q)}" style="width:210px">`)}<div id="sm">${xSum()}</div>${secH('كل المصاريف','x',D.p[0]?D.p[0].id:'','مصروف')}${tbl2('x',xAll(),[['d','التاريخ','d',28],['p','الشخص','P',24],['m','المبلغ','n',20],['pr','المشروع','j',28]],[['t','ملاحظة','',4]])}`;
 const uAll=()=>D.u.filter(z=>inR(z.d)&&(!G.s||z.s==G.s));
 const uSum=()=>{const a=uAll(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));return`<div class="tot"><div class="box"><small>داخل</small><b class="pos">${f2(i)}</b></div><div class="box"><small>خارج</small><b class="neg">${f2(o)}</b></div><div class="box"><small>الفرق (داخل − خارج)</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`};
-const pgU=()=>`<h1>المبالغ المجهولة</h1>${pBar(`<label>الحالة</label><select id="us" style="width:110px"><option value="">الكل</option><option${G.s=='معلقة'?' selected':''}>معلقة</option><option${G.s=='تم'?' selected':''}>تم</option></select>`)}<div id="sm">${uSum()}</div>${secH('الحركات','u')}${tbl2('u',uAll(),[['d','التاريخ','d',32],['m','المبلغ','n',22],['o','العملية','o',22],['s','الحالة','s',24]],[['t','ملاحظة','',4]])}`;
+const pgU=()=>`<h1>المبالغ المجهولة</h1>${pBar(`<label>الحالة</label><select id="us" style="width:110px"><option value="">الكل</option><option${G.s=='معلقة'?' selected':''}>معلقة</option><option${G.s=='تم'?' selected':''}>تم</option></select>`)}<div id="sm">${uSum()}</div>${secH('الحركات','u','','حركة')}${tbl2('u',uAll(),[['d','التاريخ','d',32],['m','المبلغ','n',22],['o','العملية','o',22],['s','الحالة','s',24]],[['t','ملاحظة','',4]])}`;
 const render=()=>{lists();nav();
   $('app').innerHTML=CUR.t=='p'?pgP(CUR.id):CUR.t=='x'?pgX():CUR.t=='u'?pgU():pgHome()};
 const refSum=()=>{const e=$('sm');if(!e)return;
+  const sp=$('sp');if(sp&&CUR.t=='p')sp.innerHTML=pSumP(CUR.id);
   e.innerHTML=CUR.t=='p'?pSum(CUR.id):CUR.t=='x'?xSum():CUR.t=='u'?uSum():homeSum();lists()};
 
 /* ===== الأحداث ===== */
 document.addEventListener('change',e=>{const el=e.target;
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;G.m='custom';render();return}
+  if(el.id=='qs'){G.q=el.value.trim();render();return}
   if(el.id=='us'){G.s=el.value;render();return}
   if(el.id=='impFile'){doImport(el.files[0]);el.value='';return}
   if(el.dataset.act=='ren'){const p=pid(CUR.id);if(p&&el.value.trim()){p.n=el.value.trim();save()}return}
@@ -190,12 +198,22 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='delP'){const id=b.dataset.id,n=['c','x','l','r'].reduce((s,k)=>s+ofP(k,id).length,0);
     if(!confirm(n?`هذا الشخص عنده ${n} سطر. حذفه يحذف كل بياناته. متأكد؟`:'حذف الشخص؟'))return;
     D.p=D.p.filter(p=>p.id!==id);['c','x','l','r'].forEach(k=>D[k]=D[k].filter(x=>x.p!==id));save();location.hash='#';return}
+  if(act=='prn'){window.print();return}
+  if(act=='stmt'){stmt(b.dataset.id);return}
   if(act=='exp'){exportJ();return}
   if(act=='imp'){$('impFile').click();return}
   if(act=='out'){cloud.out();return}
 });
 window.addEventListener('hashchange',route);
 
+const stmt=id=>{const p=pid(id),rows=[['التاريخ','النوع','المبلغ','المشروع','ملاحظة']];
+  const add=(a,t,x)=>rows.push([x.d,t,N(x.m),x.pr||'',x.t||'']);
+  ofP('c',id).forEach(x=>add('c','استلام عهدة',x));ofP('x',id).forEach(x=>add('x','مصروف',x));
+  ofP('l',id).forEach(x=>add('l','سلفة',x));ofP('r',id).forEach(x=>add('r','تسديد سلفة',x));
+  const h=rows.shift();rows.sort((a,b)=>(a[0]||'9').localeCompare(b[0]||'9'));rows.unshift(h);
+  const s=stat(id);rows.push([],['','الباقي من العهدة',s.cr],['','المتبقي من السلفة',s.lr]);
+  const csv='\ufeff'+rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='كشف-'+p.n+'-'+today()+'.csv';a.click()};
 /* ===== نسخة احتياطية واستيراد (بالأسماء) ===== */
 const exportJ=()=>{const nm=id=>pnm(id);
   const o={app:'ohad',v:1,p:D.p.map(p=>p.n),
