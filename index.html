@@ -54,6 +54,8 @@ tr.r1 td{border-bottom:0}tr.r2 td{padding-bottom:6px}tr.r2 input{color:var(--mut
 #lg form{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;width:100%;max-width:340px;display:grid;gap:10px}
 #lg[hidden]{display:none}
 #st{font-size:12px;color:var(--mut)}
+.jb{display:flex;gap:6px;margin:14px 0 0;overflow-x:auto}.jb button{border-radius:16px;padding:2px 14px;font-size:13px;color:var(--acc);white-space:nowrap}
+[id^=sec_]{scroll-margin-top:62px}
 .bar{display:flex;gap:8px;margin:-6px 0 12px}
 @media print{nav,.bar,.pf,button,#st{display:none!important}body{background:#fff}.tw{border:0}input,select{border:0!important;appearance:none}}
 .ft{display:flex;gap:8px;flex-wrap:wrap;margin-top:30px}
@@ -153,10 +155,11 @@ const pSum=id=>{const s=stat(id),xs=ofP('x',id).filter(x=>inR(x.d));
 <div class="mut" style="margin-top:12px">السلفة</div><div class="tot t3"><div class="box"><small>أخذ سلفة</small><b>${f2(s.l)}</b></div><div class="box"><small>سدّد</small><b>${f2(s.r)}</b></div><div class="box"><small>${s.lr<0?'له عندك (سدد زيادة)':'المتبقي عليه'}</small><b class="${cl(s.lr)}">${f2(Math.abs(s.lr))}</b></div></div>`};
 const pSumP=id=>{const xs=ofP('x',id).filter(x=>inR(x.d));return`<div class="box"><small>مصروف الفترة المختارة</small><b>${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}`};
 const pgP=id=>{const p=pid(id),xs=ofP('x',id).filter(x=>inR(x.d));
-  return`<a href="#" class="mut">→ الرئيسية</a><h1><input class="ti" data-act="ren" value="${esc(p.n)}"> </h1><div class="bar"><button data-act="stmt" data-id="${id}">⬇ كشف حساب (Excel)</button><button data-act="prn">🖨 طباعة</button><button class="x" data-act="delP" data-id="${id}">حذف الشخص</button></div><div id="sm">${pSum(id)}</div>${secH('المصاريف','x',id,'مصروف')}${pBar()}<div id="sp">${pSumP(id)}</div><div style="height:8px"></div>${tbl2('x',xs,[['d','التاريخ','d',36],['m','المبلغ','n',26],['pr','المشروع','j',38]],[['t','ملاحظة','',3]])}
-${secH('العهدة المستلمة (فلوس استلمها)','c',id,'استلام عهدة')}${tbl('c',ofP('c',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
-${secH('السلف (فلوس أخذها سلفة)','l',id,'سلفة جديدة')}${tbl('l',ofP('l',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
-${secH('تسديد السلفة (فلوس رجّعها)','r',id,'تسديد')}${tbl('r',ofP('r',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}`};
+  return`<a href="#" class="mut">→ الرئيسية</a><h1><input class="ti" data-act="ren" value="${esc(p.n)}"> </h1><div class="bar"><button data-act="stmt" data-id="${id}">⬇ كشف حساب (Excel)</button><button data-act="prn">🖨 طباعة</button><button class="x" data-act="delP" data-id="${id}">حذف الشخص</button></div><div id="sm">${pSum(id)}</div><div class="jb"><button data-act="jump" data-t="sec_c">العهدة</button><button data-act="jump" data-t="sec_l">السلف</button><button data-act="jump" data-t="sec_r">التسديد</button><button data-act="jump" data-t="sec_x">المصاريف</button></div><div id="sec_c"></div>${secH('العهدة المستلمة (فلوس استلمها)','c',id,'استلام عهدة')}${tbl('c',ofP('c',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
+<div id="sec_l"></div>${secH('السلف (فلوس أخذها سلفة)','l',id,'سلفة جديدة')}${tbl('l',ofP('l',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
+<div id="sec_r"></div>${secH('تسديد السلفة (فلوس رجّعها)','r',id,'تسديد')}${tbl('r',ofP('r',id),[['d','التاريخ','d',30],['m','المبلغ','n',22],['t','ملاحظة','',48]])}
+<div id="sec_x"></div>${secH('المصاريف','x',id,'مصروف')}${pBar()}<div id="sp">${pSumP(id)}</div><div style="height:8px"></div>${tbl2('x',xs,[['d','التاريخ','d',36],['m','المبلغ','n',26],['pr','المشروع','j',38]],[['t','ملاحظة','',3]])}
+`};
 G.q=G.q||'';
 const xAll=()=>D.x.filter(x=>inR(x.d)&&(!G.q||[x.pr,x.t,pnm(x.p)].join(' ').includes(G.q)));
 const xSum=()=>{const xs=xAll();return`<div class="box"><small>مجموع المصاريف في الفترة</small><b class="neg">${f2(sum(xs))}</b></div>${groupChips(xs,'pr','حسب المشروع')}${groupChips(xs.map(x=>({m:x.m,n:pnm(x.p)})),'n','حسب الشخص')}`};
@@ -198,6 +201,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='delP'){const id=b.dataset.id,n=['c','x','l','r'].reduce((s,k)=>s+ofP(k,id).length,0);
     if(!confirm(n?`هذا الشخص عنده ${n} سطر. حذفه يحذف كل بياناته. متأكد؟`:'حذف الشخص؟'))return;
     D.p=D.p.filter(p=>p.id!==id);['c','x','l','r'].forEach(k=>D[k]=D[k].filter(x=>x.p!==id));save();location.hash='#';return}
+  if(act=='jump'){const t=document.getElementById(b.dataset.t);if(t)t.scrollIntoView({behavior:'smooth'});return}
   if(act=='prn'){window.print();return}
   if(act=='stmt'){exportX(b.dataset.id);return}
   if(act=='exp'){exportX();return}
@@ -222,15 +226,18 @@ const zipMake=files=>{const parts=[],cd=[];let off=0;
 const xe=t=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g,'');
 const colL=i=>{let s='';i++;while(i>0){const m=(i-1)%26;s=String.fromCharCode(65+m)+s;i=Math.floor((i-1)/26)}return s};
 const xlsxMake=sheets=>{
-  const ws=sheets.map(([nm,rows,wd])=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${wd.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}">${r.map((v,ci)=>{const ref=colL(ci)+(ri+1);
-      if(v===''||v==null)return'';
-      return typeof v=='number'?`<c r="${ref}"${ri==0?'':' s="0"'}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${ri==0?' s="1"':''}><is><t xml:space="preserve">${xe(v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData></worksheet>`);
+  const ws=sheets.map(([nm,rows,wd,tab,filt])=>`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><tabColor rgb="FF${tab||'0F766E'}"/></sheetPr><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${wd.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r,ri)=>`<row r="${ri+1}"${ri==0?' ht="24" customHeight="1"':''}>${r.map((c,ci)=>{const ref=colL(ci)+(ri+1);
+      if(c==null)c={v:''};else if(typeof c!='object')c={v:c};
+      const st=c.s!=null?` s="${c.s}"`:'';
+      if(c.f)return`<c r="${ref}"${st}><f>${xe(c.f)}</f><v>${c.v}</v></c>`;
+      if(c.v===''||c.v==null)return`<c r="${ref}"${st}/>`;
+      return typeof c.v=='number'?`<c r="${ref}"${st}><v>${c.v}</v></c>`:`<c r="${ref}"${st} t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`}).join('')}</row>`).join('')}</sheetData>${filt?`<autoFilter ref="A1:${colL(wd.length-1)}${Math.max(rows.length-1,1)}"/>`:''}</worksheet>`);
   return zipMake([
     ['[Content_Types].xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
     ['_rels/.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>${sheets.map(([n],i)=>`<sheet name="${xe(n)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
     ['xl/_rels/workbook.xml.rels',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs></styleSheet>`],
+    ['xl/styles.xml',`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0.00"/></numFmts><fonts count="5"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FF059669"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFDC2626"/><name val="Calibri"/></font></fonts><fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF1F5F9"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD1EDE8"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="12"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1"/><xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFill="1" applyBorder="1"/><xf numFmtId="0" fontId="2" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="2" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"/><xf numFmtId="164" fontId="3" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="164" fontId="4" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf><xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center"/></xf></cellXfs></styleSheet>`],
     ...ws.map((x,i)=>[`xl/worksheets/sheet${i+1}.xml`,x])])};
 const inflate=async u=>{const ds=new DecompressionStream('deflate-raw');const w=ds.writable.getWriter();w.write(u);w.close();return new Uint8Array(await new Response(ds.readable).arrayBuffer())};
 const zipRead=async buf=>{const u=new Uint8Array(buf),v=new DataView(buf);let e=u.length-22;while(e>=0&&v.getUint32(e,true)!==0x06054b50)e--;
@@ -256,22 +263,40 @@ const xlsxRead=async buf=>{const z=await zipRead(buf),P=new DOMParser(),tx=n=>z[
 const dt=v=>{if(typeof v=='number'&&v>20000){const d=new Date(Math.round((v-25569)*864e5));return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0')}
   const m=String(v||'').trim().match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);return m?m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'):''};
 const SH={c:'العهدة',x:'المصاريف',l:'السلف',r:'التسديد',u:'المجهول'};
+const mkSheet=(name,head,types,data,widths,tab,total)=>{
+  const z=i=>i%2==1;
+  const rows=[head.map(h=>({v:h,s:1}))];
+  data.forEach((r,i)=>rows.push(r.map((v,ci)=>{const t=types[ci];
+    if(t=='n')return{v:N(v),s:z(i)?5:4};if(t=='d')return{v:v||'',s:z(i)?11:10};return{v:v==null?'':v,s:z(i)?3:2}})));
+  if(total!=null){const n=data.length+1,last=Math.max(n,2);
+    rows.push(types.map((t,ci)=>ci==0?{v:'الإجمالي',s:6}:t=='n'&&total.includes(ci)?{v:data.reduce((s,r)=>s+N(r[ci]),0),f:`SUM(${colL(ci)}2:${colL(ci)}${last})`,s:7}:{v:'',s:6}))}
+  return[name,rows,widths,tab,total!=null]};
 const exportX=pidv=>{
-  const own=a=>pidv?ofP(a,pidv):D[a],P=x=>pnm(x.p);
-  const sheets=[];
+  const own=a=>pidv?ofP(a,pidv):D[a],P=x=>pnm(x.p),sheets=[];
   const people=pidv?[pid(pidv)]:D.p;
-  sheets.push(['الملخص',[['الشخص','استلم عهدة','صرف','الباقي من العهدة','أخذ سلفة','سدد','المتبقي من السلفة'],...people.map(p=>{const s=stat(p.id);return[p.n,s.c,s.x,s.cr,s.l,s.r,s.lr]})],[18,14,14,16,14,14,16]]);
+  const sr=[['الشخص','استلم عهدة','صرف','الباقي من العهدة','أخذ سلفة','سدد','المتبقي من السلفة']];
+  const tc=(v,i)=>({v:N(v),s:v<0?9:8});
+  sr.length=0;sr.push(['الشخص','استلم عهدة','صرف','الباقي من العهدة','أخذ سلفة','سدد','المتبقي من السلفة'].map(h=>({v:h,s:1})));
+  const T=[0,0,0,0,0,0,0];
+  people.forEach((p,i)=>{const t=stat(p.id),z=i%2==1;
+    [t.c,t.x,t.cr,t.l,t.r,t.lr].forEach((v,j)=>T[j+1]+=v);
+    sr.push([{v:p.n,s:z?3:2},{v:t.c,s:z?5:4},{v:t.x,s:z?5:4},{v:t.cr,s:t.cr<0?9:8},{v:t.l,s:z?5:4},{v:t.r,s:z?5:4},{v:t.lr,s:t.lr<0?9:8}])});
+  const n=people.length+1;
+  sr.push([{v:'الإجمالي',s:6},...[1,2,3,4,5,6].map(j=>({v:T[j],f:`SUM(${colL(j)}2:${colL(j)}${Math.max(n,2)})`,s:7}))]);
+  sheets.push(['الملخص',sr,[20,16,16,18,16,16,20],'0F766E',false]);
   const srt=a=>sortD(own(a));
-  sheets.push([SH.c,[['الشخص','التاريخ','المبلغ','ملاحظة'],...srt('c').map(x=>[P(x),x.d||'',N(x.m),x.t||''])],[16,13,12,40]]);
-  sheets.push([SH.x,[['الشخص','التاريخ','المبلغ','المشروع','ملاحظة'],...srt('x').map(x=>[P(x),x.d||'',N(x.m),x.pr||'',x.t||''])],[16,13,12,24,40]]);
-  sheets.push([SH.l,[['الشخص','التاريخ','المبلغ','ملاحظة'],...srt('l').map(x=>[P(x),x.d||'',N(x.m),x.t||''])],[16,13,12,40]]);
-  sheets.push([SH.r,[['الشخص','التاريخ','المبلغ','ملاحظة'],...srt('r').map(x=>[P(x),x.d||'',N(x.m),x.t||''])],[16,13,12,40]]);
-  if(!pidv)sheets.push([SH.u,[['التاريخ','المبلغ','العملية','ملاحظة','الحالة'],...sortD(D.u).map(x=>[x.d||'',N(x.m),x.o||'',x.t||'',x.s||''])],[13,12,10,40,10]]);
+  const pj={};srt('x').forEach(x=>{const k=(x.pr||'').trim()||'بدون مشروع';(pj[k]=pj[k]||{n:0,m:0});pj[k].n++;pj[k].m+=N(x.m)});
+  sheets.push(mkSheet('حسب المشروع',['المشروع','عدد المصاريف','المجموع'],['t','n','n'],Object.entries(pj).sort((a,b)=>b[1].m-a[1].m).map(([k,v])=>[k,v.n,v.m]),[34,16,18],'7C3AED',[1,2]));
+  sheets.push(mkSheet(SH.c,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],srt('c').map(x=>[P(x),x.d,x.m,x.t]),[16,14,16,44],'2563EB',[2]));
+  sheets.push(mkSheet(SH.x,['الشخص','التاريخ','المبلغ','المشروع','ملاحظة'],['t','d','n','t','t'],srt('x').map(x=>[P(x),x.d,x.m,x.pr,x.t]),[16,14,16,26,44],'EA580C',[2]));
+  sheets.push(mkSheet(SH.l,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],srt('l').map(x=>[P(x),x.d,x.m,x.t]),[16,14,16,44],'DC2626',[2]));
+  sheets.push(mkSheet(SH.r,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],srt('r').map(x=>[P(x),x.d,x.m,x.t]),[16,14,16,44],'059669',[2]));
+  if(!pidv)sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','ملاحظة','الحالة'],['d','n','d','t','d'],sortD(D.u).map(x=>[x.d,x.m,x.o,x.t,x.s]),[14,16,12,44,12],'6B7280',[1]));
   const a=document.createElement('a');a.href=URL.createObjectURL(xlsxMake(sheets));
   a.download=(pidv?'كشف-'+pnm(pidv):'نسخة-احتياطية-عهد-وسلف')+'-'+today()+'.xlsx';a.click()};
 const fromXlsx=async f=>{const w=await xlsxRead(await f.arrayBuffer());
   const rows=n=>{const r=w[n];if(!r||!r.length)return[];const h=(r[0]||[]).map(v=>String(v||'').trim());
-    return r.slice(1).filter(x=>x&&x.some(v=>v!==''&&v!=null)).map(x=>{const o={};h.forEach((k,i)=>{if(k)o[k]=x[i]==null?'':x[i]});return o})};
+    return r.slice(1).filter(x=>x&&x.some(v=>v!==''&&v!=null)&&String(x[0]||'').trim()!='الإجمالي').map(x=>{const o={};h.forEach((k,i)=>{if(k)o[k]=x[i]==null?'':x[i]});return o})};
   const o={app:'ohad',p:[],c:[],x:[],l:[],r:[],u:[]};const seen=new Set();
   const per=n=>{n=String(n||'').trim();if(n&&!seen.has(n)){seen.add(n);o.p.push(n)}return n};
   ['c','l','r'].forEach(a=>rows(SH[a]).forEach(x=>o[a].push({p:per(x['الشخص']),d:dt(x['التاريخ']),m:N(x['المبلغ']),t:String(x['ملاحظة']||'')})));
