@@ -26,6 +26,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 70px}
 .blk h4{margin:0 0 2px;font-size:13px;color:var(--mut);font-weight:600}
 .eq{display:flex;align-items:flex-end;justify-content:space-between;gap:4px}.eq i{font-style:normal;color:var(--mut);padding-bottom:2px}
 .eq span{flex:1;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}.eq small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+.eq4 span{font-size:13px}.eq4 .res{font-size:14px}
 .eq .res{background:#dfe8e3;border-radius:8px;padding:2px 8px;font-size:16px}.eq .res small{display:block}.eq .res span small,.eq .res b small{display:inline;font-size:11px}
 .tot1{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}.tot1 small{color:var(--mut)}.tot1 b{font-size:18px;font-variant-numeric:tabular-nums}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
@@ -147,11 +148,19 @@ const pbar=()=>`<div class="tb"><select id="pm"><option value="all"${G.m=='all'?
 const pScope=a=>scope(a).filter(x=>inR(x.d));
 const uScope=()=>D.u.filter(z=>inR(z.d));
 const perLbl=()=>G.m=='all'?'كل الفترات':G.m=='m'?'هذا الشهر':G.m=='pm'?'الشهر الماضي':((G.f||'…')+' إلى '+(G.t||'…'));
+const perEq=(ai,bo,t,l1,l2,l3,r1,r2)=>{
+  if(G.m=='all'||!G.f)return'';
+  const sm2=(a,fn)=>sum(scope(a).filter(fn)),before=z=>(z.d||'')<G.f;
+  const op=sm2(ai,before)-sm2(bo,before),inn=sm2(ai,z=>inR(z.d)),out=sm2(bo,z=>inR(z.d)),cl2=op+inn-out;
+  const op2=Math.abs(op)<0.005?'0':f2(Math.abs(op))+(op>0?'':' (دائن)');
+  return`<div class="blk" style="margin-bottom:10px"><h4>${t} <span style="font-weight:400">(${perLbl()})</span></h4><div class="eq eq4"><span><small>${l1}</small>${op2}</span><i>+</i><span><small>${l2}</small>${f2(inn)}</span><i>−</i><span><small>${l3}</small>${f2(out)}</span><i>=</i><span class="res"><small>${cl2<-0.004?r2:r1}</small>${bal(cl2)}</span></div></div>`};
+const cEq=()=>perEq('c','x','رصيد العهدة','كان معه أول الفترة','استلم','صرف','الباقي معه نهاية الفترة','له عندك نهاية الفترة');
+const lEq=()=>perEq('l','r','رصيد السلفة','كان عليه أول الفترة','أخذ','سدّد','الباقي عليه نهاية الفترة','سدّد زيادة نهاية الفترة');
 const tabTot=()=>{const t=G.tab,L=perLbl();
   if(t=='u'){const a=uScope(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));
     return`<div class="ss"><div><small>داخل (${L})</small><b class="pos">${f2(i)}</b></div><div><small>خارج</small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`}
   const a=t=='x'?xScope():pScope(t),nm={x:'مجموع المصاريف',c:'مجموع العهدة المستلمة',l:'مجموع السلف',r:'مجموع التسديد'}[t];
-  return`<div class="tot1"><span>${nm} <small>(${L}) · ${a.length} سطر</small></span><b>${f2(sum(a))}</b></div>`};
+  return`<div class="tot1"><span>${nm} <small>(${L}) · ${a.length} سطر</small></span><b>${f2(sum(a))}</b></div>`+((t=='x'||t=='c')?cEq():lEq())};
 const sumRefresh=()=>{const t=document.createElement('div');t.innerHTML=topH();const n=t.querySelector('#ss2'),o=$('ss2');if(n&&o)o.innerHTML=n.innerHTML;const tt=$('tt');if(tt)tt.innerHTML=tabTot();const pj=$('pj');if(pj)pj.innerHTML=projHtml()};
 const pgX=()=>`<div class="tb">${addBtn('x','مصروف')}<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}"></div>${pbar()}<div id="tt">${tabTot()}</div>
 <details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>
