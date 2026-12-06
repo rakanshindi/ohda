@@ -27,6 +27,7 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 70px}
 .eq{display:flex;align-items:flex-end;justify-content:space-between;gap:4px}.eq i{font-style:normal;color:var(--mut);padding-bottom:2px}
 .eq span{flex:1;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}.eq small{display:block;color:var(--mut);font-size:11px;font-weight:400}
 .eq .res{background:#dfe8e3;border-radius:8px;padding:2px 8px;font-size:16px}.eq .res small{display:block}.eq .res span small,.eq .res b small{display:inline;font-size:11px}
+.tot1{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:10px}.tot1 small{color:var(--mut)}.tot1 b{font-size:18px;font-variant-numeric:tabular-nums}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tabs button{padding:5px 0}
 input,button,select,textarea{font:inherit;color:inherit}
@@ -132,29 +133,33 @@ const lists=()=>{const u=[...new Set(D.x.map(x=>(x.pr||'').trim()).filter(Boolea
   $('dp').innerHTML=u.map(v=>`<option value="${esc(v)}">`).join('')};
 const xScope=()=>scope('x').filter(x=>inR(x.d)&&(!G.q||[x.pr,x.t,pnm(x.p)].join(' ').includes(G.q)));
 
-const eq=(t,a,al,b,bl,v,rl,rl2)=>`<div class="blk"><h4>${t}</h4><div class="eq"><span><small>${al}</small>${f2(a)}</span><i>−</i><span><small>${bl}</small>${f2(b)}</span><i>=</i><span class="res"><small>${v<-0.004?rl2:rl}</small>${bal(v)}</span></div></div>`;
+const eq=(t,a,al,b,bl,v,rl,rl2)=>`<div class="blk"><h4>${t} <span style="font-weight:400">(من البداية)</span></h4><div class="eq"><span><small>${al}</small>${f2(a)}</span><i>−</i><span><small>${bl}</small>${f2(b)}</span><i>=</i><span class="res"><small>${v<-0.004?rl2:rl}</small>${bal(v)}</span></div></div>`;
 const topH=()=>{
   const c=sum(scope('c')),x=sum(scope('x')),l=sum(scope('l')),r=sum(scope('r'));
   const tabs=[['x','المصاريف'],['c','العهدة'],['l','السلف'],['r','التسديد']];if(!G.pe)tabs.push(['u','المجهول']);
   return`<div class="pb"><button class="pc${G.pe?'':' on'}" data-act="pe" data-id="">الكل</button>${D.p.map(p=>`<button class="pc${G.pe===p.id?' on':''}" data-act="pe" data-id="${p.id}">${esc(p.n)}</button>`).join('')}</div>
 <div class="ss2" id="ss2">${eq('العهدة',c,'استلم',x,'صرف',c-x,'الباقي معه','له عندك')}${eq('السلفة',l,'أخذ',r,'سدّد',l-r,'الباقي عليه','سدّد زيادة')}</div>
 <div class="tabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([t,l])=>`<button class="${G.tab==t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('')}</div>`};
-const sumRefresh=()=>{const t=document.createElement('div');t.innerHTML=topH();const n=t.querySelector('#ss2'),o=$('ss2');if(n&&o)o.innerHTML=n.innerHTML;const pj=$('pj');if(pj)pj.innerHTML=projHtml()};
 const projHtml=()=>{const m={};xScope().forEach(x=>{const k=(x.pr||'').trim()||'بدون مشروع';m[k]=(m[k]||0)+N(x.m)});
   const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   return e.length?e.map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><b>${f2(v)}</b></div>`).join(''):'<div class="empty">لا يوجد</div>'};
-const pgX=()=>`<div class="tb">${addBtn('x','مصروف')}<select id="pm"><option value="all"${G.m=='all'?' selected':''}>كل الفترات</option><option value="m"${G.m=='m'?' selected':''}>هذا الشهر</option><option value="pm"${G.m=='pm'?' selected':''}>الشهر الماضي</option><option value="custom"${G.m=='custom'?' selected':''}>من تاريخ إلى تاريخ</option></select><input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}"></div>
-${G.m=='custom'?`<div class="tb"><input type="date" id="pff" value="${G.f}"><span class="mut">إلى</span><input type="date" id="pft" value="${G.t}"></div>`:''}
+const pbar=()=>`<div class="tb"><select id="pm"><option value="all"${G.m=='all'?' selected':''}>كل الفترات</option><option value="m"${G.m=='m'?' selected':''}>هذا الشهر</option><option value="pm"${G.m=='pm'?' selected':''}>الشهر الماضي</option><option value="custom"${G.m=='custom'?' selected':''}>من تاريخ إلى تاريخ</option></select></div>${G.m=='custom'?`<div class="tb"><input type="date" id="pff" value="${G.f}"><span class="mut">إلى</span><input type="date" id="pft" value="${G.t}"></div>`:''}`;
+const pScope=a=>scope(a).filter(x=>inR(x.d));
+const uScope=()=>D.u.filter(z=>inR(z.d));
+const perLbl=()=>G.m=='all'?'كل الفترات':G.m=='m'?'هذا الشهر':G.m=='pm'?'الشهر الماضي':((G.f||'…')+' إلى '+(G.t||'…'));
+const tabTot=()=>{const t=G.tab,L=perLbl();
+  if(t=='u'){const a=uScope(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));
+    return`<div class="ss"><div><small>داخل (${L})</small><b class="pos">${f2(i)}</b></div><div><small>خارج</small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`}
+  const a=t=='x'?xScope():pScope(t),nm={x:'مجموع المصاريف',c:'مجموع العهدة المستلمة',l:'مجموع السلف',r:'مجموع التسديد'}[t];
+  return`<div class="tot1"><span>${nm} <small>(${L}) · ${a.length} سطر</small></span><b>${f2(sum(a))}</b></div>`};
+const sumRefresh=()=>{const t=document.createElement('div');t.innerHTML=topH();const n=t.querySelector('#ss2'),o=$('ss2');if(n&&o)o.innerHTML=n.innerHTML;const tt=$('tt');if(tt)tt.innerHTML=tabTot();const pj=$('pj');if(pj)pj.innerHTML=projHtml()};
+const pgX=()=>`<div class="tb">${addBtn('x','مصروف')}<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}"></div>${pbar()}<div id="tt">${tabTot()}</div>
 <details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>
 ${tbl('x',xScope(),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',13],['pr','المشروع','j',26],['t','ملاحظة','',34]])}`;
-const pgC=()=>`<div class="tb">${addBtn('c','استلام عهدة')}</div>${tbl('c',scope('c'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
-const pgL=()=>`<div class="tb">${addBtn('l','سلفة جديدة')}<span class="mut">فلوس أخذها سلفة</span></div>${tbl('l',scope('l'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
-const pgR=()=>`<div class="tb">${addBtn('r','تسديد')}<span class="mut">فلوس رجّعها من السلفة</span></div>${tbl('r',scope('r'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
-const uAll=()=>D.u.filter(z=>!G.s||z.s==G.s);
-const pgU=()=>{const a=uAll(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));
-  return`<div class="tb">${addBtn('u','حركة')}<select id="us"><option value="">كل الحالات</option><option${G.s=='معلقة'?' selected':''}>معلقة</option><option${G.s=='تم'?' selected':''}>تم</option></select></div>
-<div class="ss"><div><small>داخل</small><b class="pos">${f2(i)}</b></div><div><small>خارج</small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>
-${tbl('u',a,[['d','التاريخ','d',25],['m','المبلغ','n',14],['o','العملية','o',14],['t','ملاحظة','',31],['s','الحالة','s',16]])}`};
+const pgC=()=>`<div class="tb">${addBtn('c','استلام عهدة')}</div>${pbar()}<div id="tt">${tabTot()}</div>${tbl('c',pScope('c'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
+const pgL=()=>`<div class="tb">${addBtn('l','سلفة جديدة')}<span class="mut">فلوس أخذها سلفة</span></div>${pbar()}<div id="tt">${tabTot()}</div>${tbl('l',pScope('l'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
+const pgR=()=>`<div class="tb">${addBtn('r','تسديد')}<span class="mut">فلوس رجّعها من السلفة</span></div>${pbar()}<div id="tt">${tabTot()}</div>${tbl('r',pScope('r'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
+const pgU=()=>`<div class="tb">${addBtn('u','حركة')}</div>${pbar()}<div id="tt">${tabTot()}</div>${tbl('u',uScope(),[['d','التاريخ','d',24],['m','المبلغ','n',13],['o','العملية','o',18],['t','وصف العملية','',27],['s','ملاحظة','',18]])}`;
 const hbar=()=>`<div class="hb"><button data-act="exp">⬇ Excel${G.pe?' ('+esc(pnm(G.pe))+')':''}</button><button data-act="imp">⬆ استيراد</button><button data-act="mg"${G.mg?' class="p"':''}>👥 الأشخاص</button></div>${G.mg?`<div class="dt">${D.p.map(p=>`<div class="pr"><input data-act="ren" data-id="${p.id}" value="${esc(p.n)}"><button class="x" data-act="delP" data-id="${p.id}">حذف</button></div>`).join('')}<div class="pr"><button data-act="addP">+ شخص جديد</button></div></div>`:''}`;
 const grow=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 const growAll=()=>document.querySelectorAll('textarea.ta').forEach(grow);
@@ -170,7 +175,6 @@ window.addEventListener('resize',growAll);
 document.addEventListener('change',e=>{const el=e.target;
   if(el.id=='pm'){G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;render();return}
-  if(el.id=='us'){G.s=el.value;render();return}
   if(el.id=='qs'){G.q=el.value.trim();render();const q=$('qs');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return}
   if(el.id=='impFile'){doImport(el.files[0]);el.value='';return}
   if(el.dataset.act=='ren'){const p=pid(el.dataset.id);if(p&&el.value.trim()){p.n=el.value.trim();save();$('top').innerHTML=topH()}return}
@@ -188,7 +192,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='add'){const a=b.dataset.a,id=uid();
     if(a!='u'&&!D.p.length){alert('أضف شخص أول (زر + شخص تحت)');return}
     const o={id,d:today(),m:'',t:''};
-    if(a=='x'){o.p=G.pe||D.p[0].id;o.pr=''}else if(a=='u'){o.o='خارج';o.s='معلقة'}else o.p=G.pe||D.p[0].id;
+    if(a=='x'){o.p=G.pe||D.p[0].id;o.pr=''}else if(a=='u'){o.o='خارج';o.s=''}else o.p=G.pe||D.p[0].id;
     D[a].push(o);save();
     if(a=='x'&&G.m!='all'){G.m='all';G.f='';G.t=''}
     render();const f=document.querySelector(`[data-id="${id}"][data-f="m"]`);if(f){f.focus()}return}
@@ -283,7 +287,7 @@ const exportX=pidv=>{
   sheets.push(mkSheet(SH.x,['الشخص','التاريخ','المبلغ','المشروع','ملاحظة'],['t','d','n','t','t'],srt('x').map(x=>[P(x),x.d,x.m,x.pr,x.t]),[16,14,16,26,44],'EA580C',[2]));
   sheets.push(mkSheet(SH.l,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],srt('l').map(x=>[P(x),x.d,x.m,x.t]),[16,14,16,44],'DC2626',[2]));
   sheets.push(mkSheet(SH.r,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],srt('r').map(x=>[P(x),x.d,x.m,x.t]),[16,14,16,44],'059669',[2]));
-  if(!pidv)sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','ملاحظة','الحالة'],['d','n','d','t','d'],sortA(D.u).map(x=>[x.d,x.m,x.o,x.t,x.s]),[14,16,12,44,12],'6B7280',[1]));
+  if(!pidv)sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','وصف العملية','ملاحظة'],['d','n','d','t','d'],sortA(D.u).map(x=>[x.d,x.m,x.o,x.t,x.s]),[14,16,12,44,12],'6B7280',[1]));
   const a=document.createElement('a');a.href=URL.createObjectURL(xlsxMake(sheets));
   a.download=(pidv?'كشف-'+pnm(pidv):'نسخة-احتياطية-عهد-وسلف')+'-'+today()+'.xlsx';a.click()};
 const fromXlsx=async f=>{const w=await xlsxRead(await f.arrayBuffer());
@@ -293,7 +297,7 @@ const fromXlsx=async f=>{const w=await xlsxRead(await f.arrayBuffer());
   const per=n=>{n=String(n||'').trim();if(n&&!seen.has(n)){seen.add(n);o.p.push(n)}return n};
   ['c','l','r'].forEach(a=>rows(SH[a]).forEach(x=>o[a].push({p:per(x['الشخص']),d:dt(x['التاريخ']),m:N(x['المبلغ']),t:String(x['ملاحظة']||'')})));
   rows(SH.x).forEach(x=>o.x.push({p:per(x['الشخص']),d:dt(x['التاريخ']),m:N(x['المبلغ']),pr:String(x['المشروع']||''),t:String(x['ملاحظة']||'')}));
-  rows(SH.u).forEach(x=>o.u.push({d:dt(x['التاريخ']),m:N(x['المبلغ']),o:String(x['العملية']||'')=='داخل'?'داخل':'خارج',t:String(x['ملاحظة']||''),s:String(x['الحالة']||'')}));
+  rows(SH.u).forEach(x=>{const nw='وصف العملية' in x;o.u.push({d:dt(x['التاريخ']),m:N(x['المبلغ']),o:String(x['العملية']||'')=='داخل'?'داخل':'خارج',t:String(nw?x['وصف العملية']:x['ملاحظة']||''),s:String(nw?(x['ملاحظة']||''):(x['الحالة']||''))})});
   rows('الملخص').forEach(x=>per(x['الشخص']));
   return o};
 const doImport=async f=>{if(!f)return;let o;try{o=await fromXlsx(f)}catch(e){alert('تعذر قراءة الملف. لازم يكون ملف Excel (xlsx) من هذا الموقع');return}
