@@ -20,6 +20,13 @@ main{max-width:760px;margin:0 auto;padding:12px 12px 70px}
 .ss{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 8px}
 .ss>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .ss small{display:block;color:var(--mut);font-size:12px}.ss b{font-size:16px;font-variant-numeric:tabular-nums}.ss b small{display:inline;font-size:11px}
+.hb{display:flex;gap:6px;max-width:760px;margin:2px auto 6px;padding:0 12px;flex-wrap:wrap}.hb button{padding:3px 12px;font-size:13px}
+#hbar>.dt{max-width:736px;margin:0 auto 8px}
+.ss2{display:grid;gap:6px;margin:4px 0 8px}.blk{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.blk h4{margin:0 0 2px;font-size:13px;color:var(--mut);font-weight:600}
+.eq{display:flex;align-items:flex-end;justify-content:space-between;gap:4px}.eq i{font-style:normal;color:var(--mut);padding-bottom:2px}
+.eq span{flex:1;font-variant-numeric:tabular-nums;font-weight:600;font-size:15px}.eq small{display:block;color:var(--mut);font-size:11px;font-weight:400}
+.eq .res{background:#dfe8e3;border-radius:8px;padding:2px 8px;font-size:16px}.eq .res small{display:block}.eq .res span small,.eq .res b small{display:inline;font-size:11px}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 .tabs button{padding:5px 0}
 input,button,select,textarea{font:inherit;color:inherit}
@@ -52,6 +59,7 @@ td input[list]{font-size:12px;padding:4px 2px}
 <body>
 <div id="lg" hidden><form id="lgf"><h1 style="margin:0">عهد وسلف غسان القابضة</h1><input id="em" type="email" placeholder="الإيميل" autocomplete="username"><input id="pw" type="password" placeholder="كلمة المرور" autocomplete="current-password"><button class="p">دخول</button><div id="lm" class="neg"></div></form></div>
 <header><b>عهد وسلف غسان القابضة</b><span id="st"></span><button id="lo" data-act="out" hidden>خروج</button></header>
+<div id="hbar"></div>
 <div id="top"></div>
 <main id="app"></main>
 <datalist id="dp"></datalist>
@@ -74,7 +82,7 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const today=()=>ymd(new Date());
 let D={p:[],c:[],x:[],l:[],r:[],u:[]};
 const norm=d=>{d=d||{};['p','c','x','l','r','u'].forEach(k=>{if(!Array.isArray(d[k]))d[k]=[]});return d};
-const G={tab:'x',pe:'',m:'all',f:'',t:'',s:'',q:''};
+const G={mg:false,tab:'x',pe:'',m:'all',f:'',t:'',s:'',q:''};
 const sum=a=>a.reduce((s,x)=>s+N(x.m),0);
 const pid=id=>D.p.find(p=>p.id===id);
 const pnm=id=>{const p=pid(id);return p?p.n:'؟'};
@@ -124,14 +132,14 @@ const lists=()=>{const u=[...new Set(D.x.map(x=>(x.pr||'').trim()).filter(Boolea
   $('dp').innerHTML=u.map(v=>`<option value="${esc(v)}">`).join('')};
 const xScope=()=>scope('x').filter(x=>inR(x.d)&&(!G.q||[x.pr,x.t,pnm(x.p)].join(' ').includes(G.q)));
 
+const eq=(t,a,al,b,bl,v,rl,rl2)=>`<div class="blk"><h4>${t}</h4><div class="eq"><span><small>${al}</small>${f2(a)}</span><i>−</i><span><small>${bl}</small>${f2(b)}</span><i>=</i><span class="res"><small>${v<-0.004?rl2:rl}</small>${bal(v)}</span></div></div>`;
 const topH=()=>{
-  const c=sum(scope('c')),x=sum(scope('x')),l=sum(scope('l')),r=sum(scope('r')),xs=sum(xScope());
-  const tabs=[['x','المصاريف'],['c','العهدة'],['l','السلف'],['u','المجهول']];
+  const c=sum(scope('c')),x=sum(scope('x')),l=sum(scope('l')),r=sum(scope('r'));
+  const tabs=[['x','المصاريف'],['c','العهدة'],['l','السلف'],['r','التسديد']];if(!G.pe)tabs.push(['u','المجهول']);
   return`<div class="pb"><button class="pc${G.pe?'':' on'}" data-act="pe" data-id="">الكل</button>${D.p.map(p=>`<button class="pc${G.pe===p.id?' on':''}" data-act="pe" data-id="${p.id}">${esc(p.n)}</button>`).join('')}</div>
-<div class="ss"><div><small>رصيد العهدة</small><b>${bal(c-x)}</b></div><div><small>رصيد السلفة</small><b>${bal(l-r)}</b></div><div><small>المصاريف</small><b>${f2(xs)}</b></div></div>
-<div class="tabs">${tabs.map(([t,l])=>`<button class="${G.tab==t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('')}</div>`};
-const sumRefresh=()=>{const e=$('top');if(!e)return;const ss=e.querySelector('.ss');if(ss){const t=document.createElement('div');t.innerHTML=topH();ss.innerHTML=t.querySelector('.ss').innerHTML}
-  const pj=$('pj');if(pj)pj.innerHTML=projHtml()};
+<div class="ss2" id="ss2">${eq('العهدة',c,'استلم',x,'صرف',c-x,'الباقي معه','له عندك')}${eq('السلفة',l,'أخذ',r,'سدّد',l-r,'الباقي عليه','سدّد زيادة')}</div>
+<div class="tabs" style="grid-template-columns:repeat(${tabs.length},1fr)">${tabs.map(([t,l])=>`<button class="${G.tab==t?'on':''}" data-act="tab" data-t="${t}">${l}</button>`).join('')}</div>`};
+const sumRefresh=()=>{const t=document.createElement('div');t.innerHTML=topH();const n=t.querySelector('#ss2'),o=$('ss2');if(n&&o)o.innerHTML=n.innerHTML;const pj=$('pj');if(pj)pj.innerHTML=projHtml()};
 const projHtml=()=>{const m={};xScope().forEach(x=>{const k=(x.pr||'').trim()||'بدون مشروع';m[k]=(m[k]||0)+N(x.m)});
   const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   return e.length?e.map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><b>${f2(v)}</b></div>`).join(''):'<div class="empty">لا يوجد</div>'};
@@ -140,21 +148,21 @@ ${G.m=='custom'?`<div class="tb"><input type="date" id="pff" value="${G.f}"><spa
 <details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>
 ${tbl('x',xScope(),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',13],['pr','المشروع','j',26],['t','ملاحظة','',34]])}`;
 const pgC=()=>`<div class="tb">${addBtn('c','استلام عهدة')}</div>${tbl('c',scope('c'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
-const pgL=()=>`<div class="tb">${addBtn('l','سلفة جديدة')}<span class="mut">فلوس أخذها سلفة</span></div>${tbl('l',scope('l'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}
-<div class="tb" style="margin-top:22px">${addBtn('r','تسديد')}<span class="mut">فلوس رجّعها من السلفة</span></div>${tbl('r',scope('r'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
+const pgL=()=>`<div class="tb">${addBtn('l','سلفة جديدة')}<span class="mut">فلوس أخذها سلفة</span></div>${tbl('l',scope('l'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
+const pgR=()=>`<div class="tb">${addBtn('r','تسديد')}<span class="mut">فلوس رجّعها من السلفة</span></div>${tbl('r',scope('r'),[['d','التاريخ','d',27],...pcol(17),['m','المبلغ','n',16],['t','ملاحظة','',42]])}`;
 const uAll=()=>D.u.filter(z=>!G.s||z.s==G.s);
 const pgU=()=>{const a=uAll(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));
   return`<div class="tb">${addBtn('u','حركة')}<select id="us"><option value="">كل الحالات</option><option${G.s=='معلقة'?' selected':''}>معلقة</option><option${G.s=='تم'?' selected':''}>تم</option></select></div>
 <div class="ss"><div><small>داخل</small><b class="pos">${f2(i)}</b></div><div><small>خارج</small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>
 ${tbl('u',a,[['d','التاريخ','d',25],['m','المبلغ','n',14],['o','العملية','o',14],['t','ملاحظة','',31],['s','الحالة','s',16]])}`};
-const foot=()=>`<div class="ft"><button data-act="exp">⬇ Excel${G.pe?' ('+esc(pnm(G.pe))+')':''}</button><button data-act="imp">⬆ استيراد</button><button data-act="addP">+ شخص</button></div>
-<details class="dt" style="margin-top:14px"><summary>إدارة الأشخاص</summary>${D.p.map(p=>`<div class="pr"><input data-act="ren" data-id="${p.id}" value="${esc(p.n)}"><button class="x" data-act="delP" data-id="${p.id}">حذف</button></div>`).join('')||'<div class="empty">لا يوجد</div>'}</details>`;
+const hbar=()=>`<div class="hb"><button data-act="exp">⬇ Excel${G.pe?' ('+esc(pnm(G.pe))+')':''}</button><button data-act="imp">⬆ استيراد</button><button data-act="mg"${G.mg?' class="p"':''}>👥 الأشخاص</button></div>${G.mg?`<div class="dt">${D.p.map(p=>`<div class="pr"><input data-act="ren" data-id="${p.id}" value="${esc(p.n)}"><button class="x" data-act="delP" data-id="${p.id}">حذف</button></div>`).join('')}<div class="pr"><button data-act="addP">+ شخص جديد</button></div></div>`:''}`;
 const grow=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 const growAll=()=>document.querySelectorAll('textarea.ta').forEach(grow);
 const render=()=>{lists();
   if(G.pe&&!pid(G.pe))G.pe='';
-  $('top').innerHTML=topH();
-  $('app').innerHTML=(G.tab=='c'?pgC():G.tab=='l'?pgL():G.tab=='u'?pgU():pgX())+foot();growAll()};
+  if(G.pe&&G.tab=='u')G.tab='x';
+  $('hbar').innerHTML=hbar();$('top').innerHTML=topH();
+  $('app').innerHTML=G.tab=='c'?pgC():G.tab=='l'?pgL():G.tab=='r'?pgR():G.tab=='u'?pgU():pgX();growAll()};
 document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('ta'))grow(e.target)});
 window.addEventListener('resize',growAll);
 
@@ -175,6 +183,7 @@ document.addEventListener('change',e=>{const el=e.target;
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName=='INPUT')return;const act=b.dataset.act;
   if(act=='pe'){G.pe=b.dataset.id;render();return}
+  if(act=='mg'){G.mg=!G.mg;render();return}
   if(act=='tab'){G.tab=b.dataset.t;render();window.scrollTo(0,0);return}
   if(act=='add'){const a=b.dataset.a,id=uid();
     if(a!='u'&&!D.p.length){alert('أضف شخص أول (زر + شخص تحت)');return}
