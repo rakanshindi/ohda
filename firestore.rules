@@ -4,17 +4,62 @@ service cloud.firestore {
     function isAdmin() {
       return request.auth != null && request.auth.token.email == 'rakanms.office@gmail.com';
     }
+    // الموظف اللي دخل بالرقم السري: له جلسة sessions/{uid} فيها رقمه، ورقمه موجود في staff
+    function sessCode() {
+      return get(/databases/$(database)/documents/sessions/$(request.auth.uid)).data.code;
+    }
+    function isStaff() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/sessions/$(request.auth.uid))
+        && exists(/databases/$(database)/documents/staff/$(sessCode()));
+    }
+    function isMgr() {
+      return isAdmin() || (isStaff() && get(/databases/$(database)/documents/staff/$(sessCode())).data.role == 'manager');
+    }
 
-    // بيانات الموقع: المدير فقط
+    // بيانات الموقع: المدير يقرأ ويعدل، والموظف يقرأ بس (الموقع يعرض له بياناته هو)
     match /data/{d} {
-      allow read, write: if isAdmin();
+      allow read: if isAdmin() || isStaff();
+      allow write: if isMgr();
+    }
+
+    // حسابات الموظفين
+    match /staff/{c} {
+      allow get: if request.auth != null;
+      allow list: if isMgr();
+      allow create, update, delete: if isMgr();
+      // الموظف يعدل جواله، أو ينقل حسابه لرقم سري جديد بنفس الصلاحية
+      allow update: if isStaff() && sessCode() == c
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['phone']);
+      allow create: if isStaff()
+        && request.resource.data.role == get(/databases/$(database)/documents/staff/$(sessCode())).data.role
+        && request.resource.data.pc == get(/databases/$(database)/documents/staff/$(sessCode())).data.pc
+        && request.resource.data.pl == get(/databases/$(database)/documents/staff/$(sessCode())).data.pl;
+      allow delete: if isStaff() && sessCode() == c;
+    }
+
+    // طلبات التسجيل الجديدة (في انتظار الاعتماد)
+    match /pending/{c} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null
+        && !exists(/databases/$(database)/documents/staff/$(c))
+        && request.resource.data.keys().hasOnly(['name', 'phone', 'code', 'created'])
+        && request.resource.data.code == c;
+      allow list, update, delete: if isMgr();
+    }
+
+    // جلسة الدخول بالرقم السري
+    match /sessions/{uid} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/staff/$(request.resource.data.code));
     }
 
     // طلبات التوقيع: الموظف يفتح طلبه بالرابط ويوقّع مرة وحدة فقط
     match /sign/{tk} {
       allow get: if true;
-      allow list, create, delete: if isAdmin();
-      allow update: if isAdmin() || (
+      allow list, create, delete: if isMgr();
+      allow update: if isMgr() || (
         resource.data.st == 'wait'
         && request.resource.data.st == 'ok'
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'img'])
@@ -27,8 +72,8 @@ service cloud.firestore {
     // رابط المبالغ المجهولة: المدير يفتحه بالرابط ويكتب ملاحظاته فقط
     match /share/{tk} {
       allow get: if true;
-      allow list, create, delete: if isAdmin();
-      allow update: if isAdmin() || (
+      allow list, create, delete: if isMgr();
+      allow update: if isMgr() || (
         request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n'])
         && request.resource.data.n.size() <= resource.data.items.size() + 5
       );
