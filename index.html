@@ -194,7 +194,7 @@ const hCard=(s,t,n,al,a,bl,b,rl,rl2)=>`<div class="hc ${s}" data-act="go" data-v
 const home=()=>{const ui=sum(D.u.filter(z=>z.o=='داخل')),uo=sum(D.u.filter(z=>z.o=='خارج'));
   return hCard('c','العهدة',D.pc.length,'استلموا',sum(D.c),'صرفوا',sum(D.x),'الباقي معهم','لهم عندك')+
   hCard('l','السلفة',D.pl.length,'أخذوا',sum(D.l),'سدّدوا',sum(D.r),'الباقي عليهم','سدّدوا زيادة')+
-  `<div class="hc u" data-act="go" data-v="u"><div class="hh"><b style="font-size:17px">المبالغ المجهولة</b><span class="go">${D.u.length} حركة · دخول ‹</span></div><div class="mut" style="font-size:14px">داخل <b class="pos">${f2(ui)}</b> · خارج <b class="neg">${f2(uo)}</b></div></div>
+  `<div class="hc u" data-act="go" data-v="u"><div class="hh"><b style="font-size:17px">المبالغ المجهولة</b><span class="go">${D.u.length} حركة · دخول ‹</span></div><div data-mnc style="color:#5a4a8a;font-weight:600;font-size:14px">${mnCount()?`📝 ${mnCount()} ملاحظة من المدير`:''}</div><div class="mut" style="font-size:14px">داخل <b class="pos">${f2(ui)}</b> · خارج <b class="neg">${f2(uo)}</b></div></div>
   <div class="ft"><button data-act="exp">⬇ نسخة احتياطية Excel (الكل)</button><button data-act="imp">⬆ استيراد من Excel</button></div>`};
 
 /* ===== رأس الصفحة (أزرار التبديل) ===== */
@@ -307,9 +307,10 @@ const uItems=()=>sortA(D.u).map(x=>({id:x.id,d:x.d||'',m:N(x.m),o:x.o||'',t:x.t|
 const shWatch=()=>{const t=ON&&cloud?D.ush||'':'';if(t===shCur)return;if(shUn){shUn();shUn=null}MN={};shCur=t;
   if(t)shUn=cloud.shWatch(t,d=>{MN=(d&&d.n)||{};updMn()})};
 const mnCell=it=>{const n=MN[it.id];return`<div class="mn" data-mn="${it.id}">${n&&n.t?esc(n.t):''}</div>`};
-const updMn=()=>document.querySelectorAll('[data-mn]').forEach(e=>{const n=MN[e.dataset.mn];e.innerHTML=n&&n.t?esc(n.t):''});
+const mnCount=()=>D.u.filter(x=>MN[x.id]&&MN[x.id].t).length;
+const updMn=()=>{document.querySelectorAll('[data-mn]').forEach(e=>{const n=MN[e.dataset.mn];e.innerHTML=n&&n.t?esc(n.t):''});document.querySelectorAll('[data-mnc]').forEach(e=>{const k=mnCount();e.innerHTML=k?`📝 ${k} ملاحظة من المدير`:''})};
 const shBar=()=>!ON?'':D.ush
-  ?`<div class="tb"><button data-act="shs">📤 إرسال رابط المدير</button><button class="x" data-act="shx">⛔ إيقاف الرابط</button></div>`
+  ?`<div class="tb"><button data-act="shs">📤 إرسال رابط المدير</button><button class="x" data-act="shx">⛔ إيقاف الرابط</button></div><div class="mut" style="font-size:13px;margin:-4px 0 8px">الحركة اللي يكتب عليها المدير ملاحظة تختفي عنده وتبقى عندك. بعد ما تسجلها احذف السطر. <b data-mnc style="color:#5a4a8a">${mnCount()?`📝 ${mnCount()} ملاحظة من المدير`:''}</b></div>`
   :`<div class="tb"><button data-act="shs">🔗 إنشاء رابط للمدير يكتب ملاحظاته</button></div>`;
 const shSend=async()=>{if(!ON){alert('الرابط يحتاج ربط الموقع بالسحابة (Firebase) أول');return}
   const w=window.open('','_blank');
@@ -319,21 +320,21 @@ const shSend=async()=>{if(!ON){alert('الرابط يحتاج ربط الموق�
   const wa='https://wa.me/?text='+encodeURIComponent(`السلام عليكم\nشركة غسان القابضة\nهذي المبالغ المجهولة، نرجو كتابة ملاحظاتك على كل حركة:\n${url}`);
   if(w)w.location.href=wa;else location.href=wa};
 const mgrPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">… جاري التحميل</div>';
-  let first=true;
+  const dr={},sent=new Set();
   api.watch(d=>{if(!d){A.innerHTML='<div class="empty">الرابط غير صحيح أو تم إيقافه</div>';return}
-    const it=(d.items||[]).slice().sort((p,q)=>(q.d||'').localeCompare(p.d||'')),n=d.n||{};
-    if(!first){it.forEach(x=>{const e=document.querySelector(`textarea[data-nid="${x.id}"]`);if(e&&document.activeElement!==e&&!e.dataset.dirty)e.value=(n[x.id]&&n[x.id].t)||''});
-      if(it.length===document.querySelectorAll('textarea[data-nid]').length)return}
-    first=false;
-    const i=it.filter(x=>x.o=='داخل').reduce((s,x)=>s+N(x.m),0),o=it.filter(x=>x.o!='داخل').reduce((s,x)=>s+N(x.m),0);
-    A.innerHTML=`<div style="margin:6px 0 10px"><b style="font-size:18px">شركة غسان القابضة</b><div class="mut">المبالغ المجهولة · اكتب ملاحظتك تحت كل حركة وتنحفظ تلقائياً</div></div>
-    <div class="ss"><div><small>داخل</small><b class="pos">${f2(i)}</b></div><div><small>خارج</small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>
-    ${it.length?it.map(x=>`<div class="blk mc"><div class="hh" style="margin:0"><span><bdi dir="ltr">${esc(x.d)}</bdi> · ${x.o=='داخل'?'<span class="pos">داخل</span>':'<span class="neg">خارج</span>'}</span><b style="font-size:17px">${f2(N(x.m))}</b></div>
-    ${x.t?`<div style="font-size:14px">${esc(x.t)}</div>`:''}<textarea class="mta" data-nid="${x.id}" rows="2" placeholder="ملاحظتك…">${esc((n[x.id]&&n[x.id].t)||'')}</textarea><small class="mut" data-ns="${x.id}"></small></div>`).join(''):'<div class="empty">لا توجد حركات</div>'}`});
-  const tm={};
-  A.addEventListener('input',e=>{const el=e.target;if(!el.dataset.nid)return;el.dataset.dirty='1';const id=el.dataset.nid,st=document.querySelector(`[data-ns="${id}"]`);
-    if(st)st.textContent='… جاري الحفظ';clearTimeout(tm[id]);
-    tm[id]=setTimeout(async()=>{try{await api.note(id,el.value.trim());delete el.dataset.dirty;if(st)st.textContent='✓ تم الحفظ'}catch(er){if(st)st.textContent='⚠ لم يُحفظ، حاول مرة ثانية'}},800)})};
+    const n=d.n||{},it=(d.items||[]).filter(x=>!n[x.id]&&!sent.has(x.id)).sort((p,q)=>(q.d||'').localeCompare(p.d||''));
+    A.innerHTML=`<div style="margin:6px 0 10px"><b style="font-size:18px">شركة غسان القابضة</b><div class="mut">المبالغ المجهولة · اكتب ملاحظتك على كل حركة واضغط إرسال</div></div>
+    ${it.length?`<div class="mut" style="font-size:13px;margin-bottom:6px">باقي <b id="left">${it.length}</b> حركة بدون ملاحظة</div>`+it.map(x=>`<div class="blk mc" data-card="${x.id}"><div class="hh" style="margin:0"><span><bdi dir="ltr">${esc(x.d)}</bdi> · ${x.o=='داخل'?'<span class="pos">داخل</span>':'<span class="neg">خارج</span>'}</span><b style="font-size:17px">${f2(N(x.m))}</b></div>
+    ${x.t?`<div style="font-size:14px">${esc(x.t)}</div>`:''}<textarea class="mta" data-nid="${x.id}" rows="2" placeholder="ملاحظتك…">${esc(dr[x.id]||'')}</textarea>
+    <div class="ft" style="margin-top:6px;align-items:center"><button class="p" data-snd="${x.id}">إرسال الملاحظة</button><small class="neg" data-ns="${x.id}"></small></div></div>`).join('')
+    :'<div class="empty" style="font-size:16px">✓ ما فيه حركات تحتاج ملاحظة، شكراً لك</div>'}`});
+  A.addEventListener('input',e=>{const el=e.target;if(el.dataset.nid)dr[el.dataset.nid]=el.value});
+  A.addEventListener('click',async e=>{const b=e.target.closest('[data-snd]');if(!b)return;const id=b.dataset.snd,t=(dr[id]||'').trim(),st=document.querySelector(`[data-ns="${id}"]`);
+    if(!t){if(st)st.textContent='اكتب الملاحظة أول';return}
+    b.disabled=true;if(st)st.textContent='';
+    try{await api.note(id,t);sent.add(id);delete dr[id];const c=document.querySelector(`[data-card="${id}"]`);if(c)c.remove();const lf=$('left');if(lf)lf.textContent=document.querySelectorAll('[data-card]').length;
+      if(!document.querySelector('[data-card]'))A.innerHTML='<div class="empty" style="font-size:16px">✓ تم إرسال كل الملاحظات، شكراً لك</div>'}
+    catch(er){b.disabled=false;if(st)st.textContent='⚠ لم يُرسل، حاول مرة ثانية'}})};
 
 /* ===== الأحداث ===== */
 document.addEventListener('change',e=>{const el=e.target;
@@ -374,7 +375,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='shs'){shSend();return}
   if(act=='shx'){if(!confirm('إيقاف الرابط؟ المدير ما راح يقدر يفتحه، وملاحظاته تنحذف.'))return;const t=D.ush;D.ush='';save();shWatch();render();cloud.shDel(t).catch(()=>{});return}
   if(act=='mdx'){$('md').hidden=true;return}
-  if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
+  if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{});if(b.dataset.a=='u'&&D.ush&&MN[b.dataset.id]&&cloud)cloud.shNoteDel(D.ush,b.dataset.id).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
   if(act=='addP'){const s=b.dataset.s,P=D[SEC[s].P],n=(prompt('اسم الشخص الجديد في '+SEC[s].n)||'').trim();if(!n)return;
     if(P.some(p=>p.n===n)){alert('الاسم موجود');return}
     const ph=(prompt('رقم جوال '+n+' (اختياري، تقدر تضيفه بعدين)')||'').trim();
@@ -525,6 +526,7 @@ const boot=async()=>{
     sgDel:t=>deleteDoc(sref(t)),
     shSet:(t,items,isNew)=>isNew?setDoc(hRef(t),{items,n:{},upd:serverTimestamp()}):updateDoc(hRef(t),{items,upd:serverTimestamp()}),
     shDel:t=>deleteDoc(hRef(t)),
+    shNoteDel:(t,id)=>updateDoc(hRef(t),{['n.'+id]:deleteField()}),
     shWatch:(t,cb)=>onSnapshot(hRef(t),s=>cb(s.exists()?s.data():null),()=>{})};
   let unsub=null,unsub2=null,first=true;
   $('lgf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='';
