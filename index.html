@@ -149,8 +149,10 @@ const AD='٠١٢٣٤٥٦٧٨٩';
 const N=v=>{const x=parseFloat(String(v==null?'':v).replace(/[٠-٩]/g,d=>AD.indexOf(d)).replace(/[,،\s]/g,'').replace('٫','.'));return isNaN(x)?0:x};
 const f2=n=>(Math.round(n*100)/100).toLocaleString('en-US',{maximumFractionDigits:2});
 const cl=n=>n<0?'neg':'pos';
-const OL=v=>v=='داخل'?'دائن':'مدين'; // داخل = دائن (أخضر) ، خارج = مدين (أحمر)
-const OB=v=>`<span class="ob ${v=='داخل'?'cr':'dr'}">${OL(v)}</span>`;
+const OL=v=>v=='داخل'?'دائن':v=='خارج'?'مدين':''; // داخل = دائن (أخضر) ، خارج = مدين (أحمر) ، فاضي = بدون تحديد
+const OB=v=>v=='داخل'||v=='خارج'?`<span class="ob ${v=='داخل'?'cr':'dr'}">${OL(v)}</span>`:'<span class="mut">—</span>';
+// تحويل كلمة العملية من الملف: داخل/دائن ← دائن ، خارج/مدين ← مدين ، غير كذا ← فاضي
+const OP=v=>{v=String(v==null?'':v).trim();return['داخل','دائن'].includes(v)?'داخل':['خارج','مدين'].includes(v)?'خارج':''};
 const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>ymd(new Date());
@@ -204,7 +206,7 @@ const cell=(a,it,f,type)=>{
   if(type=='P')return`<select ${at}>${PL(a).map(p=>`<option value="${p.id}"${p.id===it[f]?' selected':''}>${esc(p.n)}</option>`).join('')}</select>`;
   if(type=='S')return sgCell(a,it);
   if(type=='M')return mnCell(it);
-  if(type=='o')return`<select class="osel ${it[f]=='داخل'?'o-cr':'o-dr'}" ${at}>${['خارج','داخل'].map(o=>`<option value="${o}"${o==it[f]?' selected':''}>${OL(o)}</option>`).join('')}</select>`;
+  if(type=='o'){const v=it[f]=='داخل'||it[f]=='خارج'?it[f]:'';return`<select class="osel ${v=='داخل'?'o-cr':v=='خارج'?'o-dr':''}" ${at}>${['','خارج','داخل'].map(o=>`<option value="${o}"${o==v?' selected':''}>${o?OL(o):'—'}</option>`).join('')}</select>`}
   return`<textarea rows="1" class="ta" ${at}>${esc(it[f])}</textarea>`;
 };
 const tbl=(a,items,cols)=>{
@@ -262,8 +264,8 @@ const projHtml=()=>{const m={};xScope().forEach(x=>{const k=(x.pr||'').trim()||'
   const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   return e.length?e.map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><b>${f2(v)}</b></div>`).join(''):'<div class="empty">لا يوجد</div>'};
 const tabTot=()=>{const L=perLbl();
-  if(G.v=='u'){const a=uScope(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج'));
-    return`<div class="ss"><div><small><span class="ob cr">دائن</span> (${L})</small><b class="pos">${f2(i)}</b></div><div><small><span class="ob dr">مدين</span></small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`}
+  if(G.v=='u'){const a=uScope(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج')),nb=a.filter(z=>z.o!='داخل'&&z.o!='خارج');
+    return`<div class="ss"><div><small><span class="ob cr">دائن</span> (${L})</small><b class="pos">${f2(i)}</b></div><div><small><span class="ob dr">مدين</span></small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`+(nb.length?`<div class="mut" style="font-size:13px;margin:-2px 0 8px">⚪ ${nb.length} حركة بدون تحديد (مدين أو دائن) بمبلغ ${f2(sum(nb))}، ما انحسبت في الفرق</div>`:'')}
   const t=G.tab[G.v],a=t=='x'?xScope():pScope(t),nm={x:'مجموع المصاريف',c:'مجموع العهدة المستلمة',l:'مجموع السلف',r:'مجموع التسديد'}[t];
   return`<div class="tot1"><span>${nm} <small>(${L}) · ${a.length} سطر</small></span><b>${f2(sum(a))}</b></div>`+
     (G.v=='c'?perEq('c','x','رصيد العهدة','كان معه أول الفترة','استلم','صرف','الباقي معه نهاية الفترة','له عندك نهاية الفترة')
@@ -394,7 +396,7 @@ const mgrPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">�
 
 /* ===== الأحداث ===== */
 document.addEventListener('change',e=>{const el=e.target;
-  if(el.classList&&el.classList.contains('osel')){el.classList.toggle('o-cr',el.value=='داخل');el.classList.toggle('o-dr',el.value!='داخل')}
+  if(el.classList&&el.classList.contains('osel')){el.classList.toggle('o-cr',el.value=='داخل');el.classList.toggle('o-dr',el.value=='خارج')}
   if(el.id=='pm'){G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;render();return}
   if(el.id=='qs'){G.q=el.value.trim();render();const q=$('qs');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return}
@@ -541,7 +543,7 @@ const fromXlsx=async f=>{const w=await xlsxRead(await f.arrayBuffer());
   const per=(a,n)=>{n=String(n||'').trim();const L=o[SEC[secOf(a)].P];if(n&&!L.includes(n))L.push(n);return n};
   ['c','l','r'].forEach(a=>rows(SH[a]).forEach(x=>o[a].push({p:per(a,x['الشخص']),d:dt(x['التاريخ']),m:N(x['المبلغ']),t:String(x['ملاحظة']||'')})));
   rows(SH.x).forEach(x=>o.x.push({p:per('x',x['الشخص']),d:dt(x['التاريخ']),m:N(x['المبلغ']),pr:String(x['المشروع']||''),t:String(x['ملاحظة']||'')}));
-  rows(SH.u).forEach(x=>{const nw='وصف العملية' in x;o.u.push({d:dt(x['التاريخ']),m:N(x['المبلغ']),o:['داخل','دائن'].includes(String(x['العملية']||'').trim())?'داخل':'خارج',t:String(nw?x['وصف العملية']:x['ملاحظة']||''),s:String(nw?(x['ملاحظة']||''):(x['الحالة']||''))})});
+  rows(SH.u).forEach(x=>{const nw='وصف العملية' in x;o.u.push({d:dt(x['التاريخ']),m:N(x['المبلغ']),o:OP(x['العملية']),t:String(nw?x['وصف العملية']:x['ملاحظة']||''),s:String(nw?(x['ملاحظة']||''):(x['الحالة']||''))})});
   o.ph={c:{},l:{}};
   rows('ملخص العهدة').forEach(x=>{const n=per('c',x['الشخص']);if(x['الجوال'])o.ph.c[n]=String(x['الجوال'])});
   rows('ملخص السلفة').forEach(x=>{const n=per('l',x['الشخص']);if(x['الجوال'])o.ph.l[n]=String(x['الجوال'])});
@@ -563,7 +565,7 @@ const doImport=async f=>{if(!f)return;let o;try{o=await fromXlsx(f)}catch(e){ale
   add.forEach(([a,x])=>{const it={id:uid(),d:x.d||'',m:x.m,t:x.t||''};
     if(a!='u'){const L=PL(a);let p=L.find(q=>q.n===x.p);if(!p){p={id:uid(),n:x.p||'؟'};L.push(p)}it.p=p.id}
     if(a=='x')it.pr=x.pr||'';
-    if(a=='u'){it.o=x.o||'خارج';it.s=x.s||''}
+    if(a=='u'){it.o=x.o||'';it.s=x.s||''}
     D[a].push(it)});
   save();render();alert('تم الاستيراد')};
 
@@ -588,8 +590,8 @@ const fromXlsxOne=async(f,a)=>{const w=await xlsxRead(await f.arrayBuffer()),nam
     if(r.some(v=>['الإجمالي','المجموع','الاجمالي'].includes(String(v||'').trim())))return;
     const x={d:dt(g(r,C.d)),t:String(g(r,C.t)||'')};
     if(a=='u'){
-      if(C.m>=0){x.m=N(g(r,C.m));x.o=['داخل','دائن'].includes(String(g(r,C.o)).trim())?'داخل':'خارج'}
-      else{const dv=N(g(r,C.dr)),cv=N(g(r,C.cr));x.m=dv||cv;x.o=cv&&!dv?'داخل':'خارج'}
+      if(C.m>=0){x.m=N(g(r,C.m));x.o=OP(g(r,C.o))}
+      else{const dv=N(g(r,C.dr)),cv=N(g(r,C.cr));x.m=dv||cv;x.o=dv?'خارج':cv?'داخل':''}
       x.s=String(g(r,C.s)||'')}
     else{x.m=N(g(r,C.m));x.p=String(g(r,C.p)||'').trim();if(a=='x')x.pr=String(g(r,C.pr)||'')}
     if(!x.m&&!x.t)return;out.push(x)});
@@ -609,7 +611,7 @@ const doImportOne=async(a,f)=>{if(!f)return;let r;
   if(!confirm(`استيراد ${TBN[a]}:\nسيضاف ${add.length} سطر${newP.length?` و ${newP.length} شخص جديد (${newP.join('، ')})`:''}.${dup?`\n(${dup} سطر موجود من قبل وما راح يتكرر)`:''}\nتأكيد؟`))return;
   newP.forEach(n=>L.push({id:uid(),n}));
   add.forEach(x=>{const it={id:uid(),d:x.d||'',m:x.m,t:x.t||''};
-    if(a=='u'){it.o=x.o||'خارج';it.s=x.s||''}
+    if(a=='u'){it.o=x.o||'';it.s=x.s||''}
     else{it.p=((x.p&&L.find(q=>q.n===x.p))||{}).id||pe;if(a=='x')it.pr=x.pr||''}
     D[a].push(it)});
   save();render();alert(`تم استيراد ${add.length} سطر في ${TBN[a]}`)};
