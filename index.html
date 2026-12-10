@@ -81,7 +81,8 @@ td input[list]{font-size:12px;padding:4px 2px}
 .mdb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:440px}
 .sgimg{display:block;width:100%;background:#fbfcfb;border:1px solid var(--line);border-radius:8px;margin-top:8px}
 .cv{display:block;width:100%;height:auto;background:#fbfcfb;border:2px dashed var(--line);border-radius:10px;touch-action:none;margin-top:4px}
-header[hidden]{display:none}#lg h1{font-size:19px}#lg[hidden]{display:none}
+header[hidden]{display:none}.mn{font-size:12px;line-height:1.45;color:#5a4a8a;padding:4px 3px;white-space:pre-wrap}
+.mc{padding:10px 12px;margin-bottom:10px}.mta{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fbfcfb;font-size:15px;resize:vertical}#lg h1{font-size:19px}#lg[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -117,7 +118,7 @@ const norm=d=>{d=d||{};['p','pc','pl','c','x','l','r','u'].forEach(k=>{if(!Array
   // تحويل البيانات القديمة (قائمة أشخاص واحدة) إلى قائمتين منفصلتين
   if(d.p.length&&!d.pc.length&&!d.pl.length){const has=(ks,id)=>ks.some(k=>d[k].some(x=>x.p===id));
     d.p.forEach(p=>{const hc=has(['c','x'],p.id),hl=has(['l','r'],p.id);if(hc||!hl)d.pc.push({id:p.id,n:p.n});if(hl)d.pl.push({id:p.id,n:p.n})})}
-  delete d.p;return d};
+  delete d.p;if(typeof d.ush!='string')d.ush='';return d};
 const SEC={c:{n:'العهدة',P:'pc',in:'c',out:'x',tabs:[['x','المصاريف'],['c','استلام العهدة']]},
            l:{n:'السلفة',P:'pl',in:'l',out:'r',tabs:[['l','السلف'],['r','التسديد']]}};
 const secOf=a=>(a=='l'||a=='r')?'l':'c';
@@ -139,7 +140,7 @@ const save=()=>{
   const j=JSON.stringify(D);
   if(!ON){try{localStorage.setItem('ohad_data',j)}catch(e){}return}
   setSt('… جاري الحفظ');clearTimeout(saveT);
-  saveT=setTimeout(async()=>{try{await cloud.set(j);lastJson=j;setSt('✓ تم الحفظ في السحابة')}catch(e){setSt('⚠ لم يُحفظ: '+(e.code||e.message))}},700);
+  saveT=setTimeout(async()=>{try{await cloud.set(j);lastJson=j;setSt('✓ تم الحفظ في السحابة');if(D.ush)cloud.shSet(D.ush,uItems()).catch(()=>{})}catch(e){setSt('⚠ لم يُحفظ: '+(e.code||e.message))}},700);
 };
 
 /* ===== أدوات الواجهة ===== */
@@ -155,6 +156,7 @@ const cell=(a,it,f,type)=>{
   if(type=='j')return`<input list="dp" ${at} value="${esc(it[f])}">`;
   if(type=='P')return`<select ${at}>${PL(a).map(p=>`<option value="${p.id}"${p.id===it[f]?' selected':''}>${esc(p.n)}</option>`).join('')}</select>`;
   if(type=='S')return sgCell(a,it);
+  if(type=='M')return mnCell(it);
   if(type=='o')return`<select ${at}>${['داخل','خارج'].map(o=>`<option${o==it[f]?' selected':''}>${o}</option>`).join('')}</select>`;
   return`<textarea rows="1" class="ta" ${at}>${esc(it[f])}</textarea>`;
 };
@@ -225,13 +227,13 @@ const pgSec=()=>{const s=G.v,t=G.tab[s],pe=G.pe[s];
 ${t=='x'?`<details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>`:''}
 ${tbl(t,t=='x'?xScope():pScope(t),cols)}
 <div class="ft"><button data-act="exp" data-s="${s}">⬇ كشف ${SEC[s].n} Excel${pe?' ('+esc(pnmA(t,pe))+')':''}</button></div></div>`};
-const pgU=()=>`<div class="tb">${addBtn('u','حركة')}${perSel()}</div>${perDates()}<div id="tt">${tabTot()}</div>${tbl('u',uScope(),[['d','التاريخ','d',24],['m','المبلغ','n',13],['o','العملية','o',18],['t','وصف العملية','',27],['s','ملاحظة','',18]])}`;
+const pgU=()=>`<div class="tb">${addBtn('u','حركة')}${perSel()}</div>${perDates()}${shBar()}<div id="tt">${tabTot()}</div>${tbl('u',uScope(),ON&&D.ush?[['d','التاريخ','d',21],['m','المبلغ','n',13],['o','العملية','o',15],['t','وصف العملية','',23],['s','ملاحظتي','',14],['mn','ملاحظة المدير','M',16]]:[['d','التاريخ','d',24],['m','المبلغ','n',13],['o','العملية','o',18],['t','وصف العملية','',27],['s','ملاحظة','',18]])}`;
 
 const grow=e=>{e.style.height='auto';e.style.height=e.scrollHeight+'px'};
 const growAll=()=>document.querySelectorAll('textarea.ta').forEach(grow);
 const render=()=>{lists();
   ['c','l'].forEach(s=>{if(G.pe[s]&&!D[SEC[s].P].some(p=>p.id===G.pe[s]))G.pe[s]=''});
-  $('top').innerHTML=topH();
+  shWatch();$('top').innerHTML=topH();
   $('app').innerHTML=G.v=='home'?home():G.v=='u'?pgU():pgSec();growAll()};
 const sumRefresh=()=>{if(G.v=='c'||G.v=='l'){const o=$('top').querySelector('.blk'),t=document.createElement('div');t.innerHTML=secEq(G.v);if(o)o.replaceWith(t.firstChild);
     const d=$('top').querySelector('details');if(d){const op=d.open,t2=document.createElement('div');t2.innerHTML=topH();const nd=t2.querySelector('details');if(nd){nd.open=op;d.replaceWith(nd)}}}
@@ -299,6 +301,40 @@ const signPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">
     try{await api.sign(cv.toDataURL('image/png'));A.innerHTML=head+`<div class="pos" style="font-weight:700;font-size:17px">✓ تم التوقيع، شكراً لك</div></div>`}
     catch(e){$('cvo').disabled=false;$('cvm').textContent='تعذر حفظ التوقيع، حاول مرة ثانية'}}};
 
+/* ===== رابط المبالغ المجهولة للمدير ===== */
+let MN={},shCur='',shUn=null;
+const uItems=()=>sortA(D.u).map(x=>({id:x.id,d:x.d||'',m:N(x.m),o:x.o||'',t:x.t||''}));
+const shWatch=()=>{const t=ON&&cloud?D.ush||'':'';if(t===shCur)return;if(shUn){shUn();shUn=null}MN={};shCur=t;
+  if(t)shUn=cloud.shWatch(t,d=>{MN=(d&&d.n)||{};updMn()})};
+const mnCell=it=>{const n=MN[it.id];return`<div class="mn" data-mn="${it.id}">${n&&n.t?esc(n.t):''}</div>`};
+const updMn=()=>document.querySelectorAll('[data-mn]').forEach(e=>{const n=MN[e.dataset.mn];e.innerHTML=n&&n.t?esc(n.t):''});
+const shBar=()=>!ON?'':D.ush
+  ?`<div class="tb"><button data-act="shs">📤 إرسال رابط المدير</button><button class="x" data-act="shx">⛔ إيقاف الرابط</button></div>`
+  :`<div class="tb"><button data-act="shs">🔗 إنشاء رابط للمدير يكتب ملاحظاته</button></div>`;
+const shSend=async()=>{if(!ON){alert('الرابط يحتاج ربط الموقع بالسحابة (Firebase) أول');return}
+  const w=window.open('','_blank');
+  try{if(!D.ush){D.ush=tok();await cloud.shSet(D.ush,uItems(),true);save();render()}else await cloud.shSet(D.ush,uItems())}
+  catch(e){if(w)w.close();alert('تعذر إنشاء الرابط: '+(e.code||e.message));return}
+  const url=location.origin+location.pathname+'?m='+D.ush;
+  const wa='https://wa.me/?text='+encodeURIComponent(`السلام عليكم\nشركة غسان القابضة\nهذي المبالغ المجهولة، نرجو كتابة ملاحظاتك على كل حركة:\n${url}`);
+  if(w)w.location.href=wa;else location.href=wa};
+const mgrPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">… جاري التحميل</div>';
+  let first=true;
+  api.watch(d=>{if(!d){A.innerHTML='<div class="empty">الرابط غير صحيح أو تم إيقافه</div>';return}
+    const it=(d.items||[]).slice().sort((p,q)=>(q.d||'').localeCompare(p.d||'')),n=d.n||{};
+    if(!first){it.forEach(x=>{const e=document.querySelector(`textarea[data-nid="${x.id}"]`);if(e&&document.activeElement!==e&&!e.dataset.dirty)e.value=(n[x.id]&&n[x.id].t)||''});
+      if(it.length===document.querySelectorAll('textarea[data-nid]').length)return}
+    first=false;
+    const i=it.filter(x=>x.o=='داخل').reduce((s,x)=>s+N(x.m),0),o=it.filter(x=>x.o!='داخل').reduce((s,x)=>s+N(x.m),0);
+    A.innerHTML=`<div style="margin:6px 0 10px"><b style="font-size:18px">شركة غسان القابضة</b><div class="mut">المبالغ المجهولة · اكتب ملاحظتك تحت كل حركة وتنحفظ تلقائياً</div></div>
+    <div class="ss"><div><small>داخل</small><b class="pos">${f2(i)}</b></div><div><small>خارج</small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>
+    ${it.length?it.map(x=>`<div class="blk mc"><div class="hh" style="margin:0"><span><bdi dir="ltr">${esc(x.d)}</bdi> · ${x.o=='داخل'?'<span class="pos">داخل</span>':'<span class="neg">خارج</span>'}</span><b style="font-size:17px">${f2(N(x.m))}</b></div>
+    ${x.t?`<div style="font-size:14px">${esc(x.t)}</div>`:''}<textarea class="mta" data-nid="${x.id}" rows="2" placeholder="ملاحظتك…">${esc((n[x.id]&&n[x.id].t)||'')}</textarea><small class="mut" data-ns="${x.id}"></small></div>`).join(''):'<div class="empty">لا توجد حركات</div>'}`});
+  const tm={};
+  A.addEventListener('input',e=>{const el=e.target;if(!el.dataset.nid)return;el.dataset.dirty='1';const id=el.dataset.nid,st=document.querySelector(`[data-ns="${id}"]`);
+    if(st)st.textContent='… جاري الحفظ';clearTimeout(tm[id]);
+    tm[id]=setTimeout(async()=>{try{await api.note(id,el.value.trim());delete el.dataset.dirty;if(st)st.textContent='✓ تم الحفظ'}catch(er){if(st)st.textContent='⚠ لم يُحفظ، حاول مرة ثانية'}},800)})};
+
 /* ===== الأحداث ===== */
 document.addEventListener('change',e=>{const el=e.target;
   if(el.id=='pm'){G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
@@ -335,6 +371,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='sgre'){const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);$('md').hidden=true;if(!it)return;
     if(!confirm('سيُلغى التوقيع الحالي ويُرسل طلب توقيع جديد. متأكد؟'))return;
     cloud.sgReset(it.tk).then(()=>{SG[it.tk]={...SG[it.tk],st:'wait'};updSg();doSign(b.dataset.a,b.dataset.id,true)}).catch(e=>alert('تعذر: '+(e.code||e.message)));return}
+  if(act=='shs'){shSend();return}
+  if(act=='shx'){if(!confirm('إيقاف الرابط؟ المدير ما راح يقدر يفتحه، وملاحظاته تنحذف.'))return;const t=D.ush;D.ush='';save();shWatch();render();cloud.shDel(t).catch(()=>{});return}
   if(act=='mdx'){$('md').hidden=true;return}
   if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
   if(act=='addP'){const s=b.dataset.s,P=D[SEC[s].P],n=(prompt('اسم الشخص الجديد في '+SEC[s].n)||'').trim();if(!n)return;
@@ -430,7 +468,7 @@ const exportX=sOnly=>{const sheets=[];
       sheets.push(mkSheet(SH.l,['الشخص','التاريخ','المبلغ','ملاحظة','التوقيع'],['t','d','n','t','t'],own('l').map(x=>[P('l')(x),x.d,x.m,x.t,sgTxt('l',x)]),[16,14,16,44,26],'DC2626',[2]));
       sheets.push(mkSheet(SH.r,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],own('r').map(x=>[P('r')(x),x.d,x.m,x.t]),[16,14,16,44],'059669',[2]));
     }});
-  if(!sOnly)sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','وصف العملية','ملاحظة'],['d','n','d','t','d'],sortA(D.u).map(x=>[x.d,x.m,x.o,x.t,x.s]),[14,16,12,44,12],'6B7280',[1]));
+  if(!sOnly)sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','وصف العملية','ملاحظة','ملاحظة المدير'],['d','n','d','t','t','t'],sortA(D.u).map(x=>[x.d,x.m,x.o,x.t,x.s,(MN[x.id]&&MN[x.id].t)||'']),[14,16,12,44,22,30],'6B7280',[1]));
   const pe=sOnly?G.pe[sOnly]:'';
   const a=document.createElement('a');a.href=URL.createObjectURL(xlsxMake(sheets));
   a.download=(sOnly?'كشف-'+SEC[sOnly].n+(pe?'-'+pnmA(SEC[sOnly].in,pe):''):'نسخة-احتياطية-عهد-وسلف')+'-'+today()+'.xlsx';a.click()};
@@ -469,20 +507,25 @@ const doImport=async f=>{if(!f)return;let o;try{o=await fromXlsx(f)}catch(e){ale
 
 /* ===== التشغيل ===== */
 const boot=async()=>{
-  const tkQ=new URLSearchParams(location.search).get('s');
-  if(tkQ){document.querySelector('header').hidden=true;$('top').innerHTML='';
+  const qs=new URLSearchParams(location.search),tkQ=qs.get('s'),mQ=qs.get('m');
+  if(tkQ||mQ){document.querySelector('header').hidden=true;$('top').innerHTML='';
     if(!ON){$('app').innerHTML='<div class="empty">الموقع غير مربوط بالسحابة</div>';return}}
   if(!ON){try{D=norm(JSON.parse(localStorage.getItem('ohad_data')||'{}'))}catch(e){D=norm({})}render();return}
   const base='https://www.gstatic.com/firebasejs/10.12.2/';
-  const [{initializeApp},{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut},{getFirestore,doc,getDoc,onSnapshot,setDoc,updateDoc,deleteDoc,collection,serverTimestamp}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+  const [{initializeApp},{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut},{getFirestore,doc,getDoc,onSnapshot,deleteField,setDoc,updateDoc,deleteDoc,collection,serverTimestamp}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
   const app=initializeApp(CFG),db=getFirestore(app),sref=t=>doc(db,'sign',t);
   /* ===== صفحة توقيع الموظف (بدون تسجيل دخول) ===== */
+  const hRef=t=>doc(db,'share',t);
+  if(mQ){mgrPage(mQ,{watch:cb=>onSnapshot(hRef(mQ),s=>cb(s.exists()?s.data():null),()=>cb(null)),note:(id,t)=>updateDoc(hRef(mQ),{['n.'+id]:t?{t,at:serverTimestamp()}:deleteField()})});return}
   if(tkQ){signPage(tkQ,{get:()=>getDoc(sref(tkQ)),sign:img=>updateDoc(sref(tkQ),{st:'ok',at:serverTimestamp(),img})});return}
   const auth=getAuth(app),ref=doc(db,'data','main');
   cloud={set:j=>setDoc(ref,{json:j,upd:serverTimestamp()}),out:()=>signOut(auth),
     sgPut:(t,d,isNew)=>isNew?setDoc(sref(t),{...d,st:'wait',img:'',at:null,cr:serverTimestamp()}):updateDoc(sref(t),d),
     sgReset:t=>updateDoc(sref(t),{st:'wait',img:'',at:null}),
-    sgDel:t=>deleteDoc(sref(t))};
+    sgDel:t=>deleteDoc(sref(t)),
+    shSet:(t,items,isNew)=>isNew?setDoc(hRef(t),{items,n:{},upd:serverTimestamp()}):updateDoc(hRef(t),{items,upd:serverTimestamp()}),
+    shDel:t=>deleteDoc(hRef(t)),
+    shWatch:(t,cb)=>onSnapshot(hRef(t),s=>cb(s.exists()?s.data():null),()=>{})};
   let unsub=null,unsub2=null,first=true;
   $('lgf').addEventListener('submit',async e=>{e.preventDefault();$('lm').textContent='';
     try{await signInWithEmailAndPassword(auth,$('em').value.trim(),$('pw').value)}
