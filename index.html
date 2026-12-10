@@ -729,7 +729,7 @@ const boot=async()=>{
     if(/permission-denied/.test(c))return'لا توجد صلاحية. تأكد من نشر قواعد Firestore الجديدة';
     if(/too-many/.test(c))return'محاولات كثيرة، انتظر شوي';if(/network/.test(c))return'تعذر الاتصال بالإنترنت';
     return(er&&er.message)||'حدث خطأ'};
-  const start=()=>{if(started)return;started=true;stop();first=true;$('lg').hidden=true;setWho();
+  const start=()=>{if(started)return;const cu=auth.currentUser;if(!cu||(ME.role=='admin'&&cu.isAnonymous)||(ME.role!='admin'&&!ME.code)){showLogin();return}started=true;stop();first=true;$('lg').hidden=true;setWho();
     if(MGR()){
       unsubs.push(onSnapshot(collection(db,'sign'),q=>{const m={};q.forEach(d=>{const x=d.data();if(x.at&&x.at.toDate)x.at=x.at.toDate();m[d.id]=x});SG=m;updSg()},e=>{}));
       unsubs.push(onSnapshot(collection(db,'staff'),q=>{STAFF=q.docs.map(d=>({...d.data(),code:d.id})).sort((a,b)=>(a.name||'').localeCompare(b.name||'','ar'));if(G.v=='staff')render()},()=>{}));
@@ -753,7 +753,7 @@ const boot=async()=>{
       if(auth.currentUser&&!auth.currentUser.isAnonymous)await signOut(auth);
       if(!auth.currentUser)await signInAnonymously(auth);
       const sd=await getDoc(stRef(c));
-      if(!sd.exists()){if((await getDoc(pdRef(c))).exists())throw new Error('حسابك في انتظار اعتماد المدير. ادخل بعد التفعيل');throw new Error('الرقم السري غير صحيح')}
+      if(!sd.exists()){const pd=(await getDoc(pdRef(c))).exists();try{await signOut(auth)}catch(e){}if(pd)throw new Error('حسابك في انتظار اعتماد المدير. ادخل بعد التفعيل');throw new Error('الرقم السري غير صحيح')}
       await setDoc(seRef(),{code:c,at:serverTimestamp()});
       try{localStorage.setItem(LSK,c)}catch(e){}
       const d=sd.data();ME={role:d.role=='manager'?'manager':'viewer',name:d.name||'موظف',code:c,pc:d.pc||'',pl:d.pl||'',phone:d.phone||''};
