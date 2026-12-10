@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      return request.auth != null && request.auth.token.email == 'rakanms.office@gmail.com';
+    }
+
+    // بيانات الموقع: المدير فقط
+    match /data/{d} {
+      allow read, write: if isAdmin();
+    }
+
+    // طلبات التوقيع: الموظف يفتح طلبه بالرابط ويوقّع مرة وحدة فقط
+    match /sign/{tk} {
+      allow get: if true;
+      allow list, create, delete: if isAdmin();
+      allow update: if isAdmin() || (
+        resource.data.st == 'wait'
+        && request.resource.data.st == 'ok'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['st', 'at', 'img'])
+        && request.resource.data.at == request.time
+        && request.resource.data.img is string
+        && request.resource.data.img.size() < 300000
+      );
+    }
+  }
+}
