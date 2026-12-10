@@ -538,7 +538,7 @@ const boot=async()=>{
     $('lg').hidden=true;first=true;
     unsub2=onSnapshot(collection(db,'sign'),q=>{const m={};q.forEach(d=>{const x=d.data();if(x.at&&x.at.toDate)x.at=x.at.toDate();m[d.id]=x});SG=m;updSg()},e=>{});
     unsub=onSnapshot(ref,async s=>{
-      if(!s.exists()){D=norm({});lastJson=JSON.stringify(D);try{await cloud.set(lastJson)}catch(e){setSt('⚠ '+(e.code||e.message))}render();setSt('✓ متصل');return}
+      if(!s.exists()){let old={};try{old=JSON.parse(localStorage.getItem('ohad_data')||'{}')}catch(e){}D=norm(old);lastJson=JSON.stringify(D);try{await cloud.set(lastJson)}catch(e){setSt('⚠ '+(e.code||e.message))}render();setSt('✓ متصل');return}
       if(s.metadata.hasPendingWrites)return;
       const j=s.data().json;if(j===lastJson&&!first)return;
       const ae=document.activeElement;if(!first&&ae&&/INPUT|SELECT/.test(ae.tagName))return;
