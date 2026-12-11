@@ -91,6 +91,8 @@ input.n{text-align:left;font-variant-numeric:tabular-nums}
 .ss>div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .ss small{display:block;color:var(--mut);font-size:12px}.ss b{font-size:16px;font-variant-numeric:tabular-nums}
 .tot1{display:flex;justify-content:space-between;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-bottom:8px}.tot1 small{color:var(--mut)}.tot1 b{font-size:18px;font-variant-numeric:tabular-nums}
+.spb{display:block;width:100%;margin-top:3px;padding:2px 4px;font-size:11.5px;border-radius:6px;opacity:.75}.spb:hover{opacity:1}
+.spl label{display:flex;gap:8px;align-items:center;padding:6px 4px;border-top:1px solid var(--line);font-size:14px;cursor:pointer}.spl label input{width:auto;flex:none}
 .tb{display:flex;gap:8px;align-items:center;margin:4px 0 10px;flex-wrap:wrap}.tb select,.tb input{width:auto;flex:1;min-width:110px}.tb .add{flex:none}
 .dt{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 12px;margin:6px 0 10px}.dt summary{cursor:pointer;color:var(--mut);font-size:14px}
 .pr{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}.pr b{font-variant-numeric:tabular-nums}
@@ -202,7 +204,7 @@ const cell=(a,it,f,type)=>{
   const at=`data-a="${a}" data-id="${it.id}" data-f="${f}"`;
   if(type=='d')return`<input type="date" ${at} value="${esc(it[f])}">`;
   if(type=='n')return`<input class="n" inputmode="decimal" ${at} value="${it[f]===''||it[f]==null?'':esc(it[f])}">`;
-  if(type=='j')return`<input list="dp" ${at} value="${esc(it[f])}">`;
+  if(type=='j')return`<input list="dp" ${at} value="${esc(it[f])}">`+(a=='x'&&!RO()?`<button class="spb" data-act="spl" data-id="${it.id}" title="تقسيم المبلغ على أكثر من مشروع">⇆ تقسيم على مشاريع</button>`:'');
   if(type=='P')return`<select ${at}>${PL(a).map(p=>`<option value="${p.id}"${p.id===it[f]?' selected':''}>${esc(p.n)}</option>`).join('')}</select>`;
   if(type=='S')return sgCell(a,it);
   if(type=='M')return mnCell(it);
@@ -306,7 +308,7 @@ const render=()=>{lists();
 const sumRefresh=()=>{if(G.v=='c'||G.v=='l'){const o=$('top').querySelector('.blk'),t=document.createElement('div');t.innerHTML=secEq(G.v);if(o)o.replaceWith(t.firstChild);
     const d=$('top').querySelector('details');if(d){const op=d.open,t2=document.createElement('div');t2.innerHTML=topH();const nd=t2.querySelector('details');if(nd){nd.open=op;d.replaceWith(nd)}}}
   const tt=$('tt');if(tt)tt.innerHTML=tabTot();const pj=$('pj');if(pj)pj.innerHTML=projHtml()};
-document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('ta'))grow(e.target)});
+document.addEventListener('input',e=>{if(e.target.classList&&e.target.classList.contains('ta'))grow(e.target);if(e.target.id=='spn')updSplit()});
 window.addEventListener('resize',growAll);
 
 /* ===== التوقيع على الاستلام (عهدة وسلفة) ===== */
@@ -420,11 +422,37 @@ const mgrPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">�
       if(!document.querySelector('[data-card]'))A.innerHTML='<div class="empty" style="font-size:16px">✓ تم إرسال كل الملاحظات، شكراً لك</div>'}
     catch(er){b.disabled=false;if(st)st.textContent='⚠ لم يُرسل، حاول مرة ثانية'}})};
 
+/* ===== تقسيم مصروف على أكثر من مشروع بالتساوي ===== */
+let SPID='';
+const spNames=()=>{const ch=[...document.querySelectorAll('.spc:checked')].map(e=>e.value),nw=($('spn')?$('spn').value:'').split(/[،,\n]/).map(v=>v.replace(/\s+/g,' ').trim()).filter(Boolean);
+  const out=[],seen=new Set();[...ch,...nw].forEach(n=>{const k=PK(n);if(k&&!seen.has(k)){seen.add(k);out.push(pjNames()[k]||n)}});return out};
+const spShares=(m,n)=>{const c=Math.round(N(m)*100),b=Math.floor(c/n),r=c-b*n;return Array.from({length:n},(_,i)=>(b+(i<r?1:0))/100)};
+const updSplit=()=>{const it=D.x.find(x=>x.id===SPID),o=$('spv');if(!it||!o)return;const L=spNames();
+  o.innerHTML=L.length<2?'<span class="mut">اختر مشروعين أو أكثر</span>':`كل مشروع: <b>${f2(spShares(it.m,L.length)[0])}</b> ريال (${L.length} مشاريع)`};
+const openSplit=id=>{const it=D.x.find(x=>x.id===id);if(!it)return;if(!N(it.m)){alert('اكتب مبلغ المصروف أول');return}SPID=id;
+  const cur=PK(it.pr),nm=pjNames(),L=Object.entries(nm).sort((a,b)=>a[1].localeCompare(b[1],'ar'));
+  $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 4px">تقسيم المصروف على مشاريع</h3>
+<div class="mut" style="font-size:13px;margin-bottom:6px">${esc(it.d||'')} · المبلغ <b>${f2(N(it.m))}</b>${it.t?' · '+esc(it.t):''}</div>
+<div class="spl" style="max-height:45vh;overflow:auto">${L.map(([k,n])=>`<label><input type="checkbox" class="spc" value="${esc(n)}"${k===cur?' checked':''}>${esc(n)}</label>`).join('')||'<div class="empty">ما فيه مشاريع بعد</div>'}</div>
+<input id="spn" placeholder="مشروع جديد (لو أكثر من واحد افصل بفاصلة ،)" style="margin-top:8px">
+<div id="spv" style="margin:10px 0;font-size:15px"></div>
+<div class="tb" style="margin:0"><button class="p" data-act="spok">تقسيم بالتساوي ✓</button><button data-act="mdx">إلغاء</button></div></div>`;
+  $('md').hidden=false;updSplit()};
+const doSplit=()=>{const it=D.x.find(x=>x.id===SPID);if(!it)return;const L=spNames();
+  if(L.length<2){alert('اختر مشروعين أو أكثر');return}
+  const sh=spShares(it.m,L.length),tot=f2(N(it.m));
+  if(!confirm(`سيتقسم مبلغ ${tot} على ${L.length} مشاريع:\n${L.map((n,i)=>'• '+n+': '+f2(sh[i])).join('\n')}\nتأكيد؟`))return;
+  const base=String(it.t||'').replace(/\s*—\s*حصة من (فاتورة|مبلغ) بمبلغ [\d,.]+ مقسّم(ة)? على \d+ مشاريع$/,'').trim();
+  const note=(base?base+' — ':'')+`حصة من فاتورة بمبلغ ${tot} مقسّمة على ${L.length} مشاريع`;
+  const i=D.x.indexOf(it);D.x.splice(i,1,...L.map((n,j)=>({...it,id:uid(),m:sh[j],pr:n,t:note})));
+  $('md').hidden=true;save();render();alert('تم التقسيم ✓')};
+
 /* ===== الأحداث ===== */
 document.addEventListener('change',e=>{const el=e.target;
   if(el.classList&&el.classList.contains('osel')){el.classList.toggle('o-cr',el.value=='داخل');el.classList.toggle('o-dr',el.value=='خارج')}
   if(el.id=='pm'){G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
   if(el.id=='pjs'){G.pj=el.value;render();return}
+  if(el.classList&&el.classList.contains('spc')){updSplit();return}
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;render();return}
   if(el.id=='qs'){G.q=el.value.trim();render();const q=$('qs');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return}
   if(el.id=='impFile'){const f=el.files[0],a=G.impA;el.value='';if(a)doImportOne(a,f);else doImport(f);return}
@@ -478,6 +506,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='wacopy'){const done=()=>{const m=$('wacm');if(m)m.textContent='✓ تم النسخ، الصقها في واتساب'};
     try{navigator.clipboard.writeText(WAMSG).then(done,()=>prompt('انسخ الرسالة:',WAMSG))}catch(e){prompt('انسخ الرسالة:',WAMSG)}return}
   if(act=='mdx'){$('md').hidden=true;return}
+  if(act=='spl'){openSplit(b.dataset.id);return}
+  if(act=='spok'){doSplit();return}
   if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{});if(b.dataset.a=='u'&&D.ush&&MN[b.dataset.id]&&cloud)cloud.shNoteDel(D.ush,b.dataset.id).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
   if(act=='addP'){const s=b.dataset.s,P=D[SEC[s].P],n=(prompt('اسم الشخص الجديد في '+SEC[s].n)||'').trim();if(!n)return;
     if(P.some(p=>p.n===n)){alert('الاسم موجود');return}
