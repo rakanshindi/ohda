@@ -218,15 +218,19 @@ const addBtn=(a,l)=>`<button class="p add" data-act="add" data-a="${a}">+ ${l}</
 const pcol=(a,w)=>G.pe[secOf(a)]?[]:[['p','الشخص','P',w]];
 const scope=a=>{const pe=G.pe[secOf(a)];return pe?D[a].filter(x=>x.p===pe):D[a]};
 const pScope=a=>scope(a).filter(x=>inR(x.d));
-const pjOk=x=>{const k=(x.pr||'').trim();return!G.pj||(G.pj=='__none'?!k:k===G.pj)};
+// مفتاح المشروع: يوحّد المسافات والهمزات والتاء المربوطة والأرقام والحروف المخفية، عشان "جشم 22" و "جشم22" يصيرون مشروع واحد
+const PK=v=>HN(latin(String(v||'')).replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]/g,' ')).replace(/\s+/g,'');
+const pjNames=()=>{const c={};D.x.forEach(x=>{const n=String(x.pr||'').replace(/\s+/g,' ').trim(),k=PK(n);if(!k)return;(c[k]=c[k]||{});c[k][n]=(c[k][n]||0)+1});
+  const o={};Object.entries(c).forEach(([k,v])=>{o[k]=Object.entries(v).sort((a,b)=>b[1]-a[1])[0][0]});return o};
+const pjOk=x=>{const k=PK(x.pr);return!G.pj||(G.pj=='__none'?!k:k===G.pj)};
 const xScope=()=>pScope('x').filter(x=>pjOk(x)&&(!G.q||[x.pr,x.t,pnmA('x',x.p)].join(' ').includes(G.q)));
-const pjLbl=()=>G.pj=='__none'?'بدون مشروع':G.pj;
-const pjSel=()=>{const u=[...new Set(scope('x').map(x=>(x.pr||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+const pjLbl=()=>G.pj=='__none'?'بدون مشروع':(pjNames()[G.pj]||G.pj);
+const pjSel=()=>{const nm=pjNames(),u=[...new Set(scope('x').map(x=>PK(x.pr)).filter(Boolean))].sort((a,b)=>(nm[a]||a).localeCompare(nm[b]||b,'ar'));
   if(G.pj&&G.pj!='__none'&&!u.includes(G.pj))u.unshift(G.pj);
-  return`<select id="pjs"${G.pj?' style="border-color:var(--acc);font-weight:700"':''}><option value="">كل المشاريع</option>${u.map(v=>`<option value="${esc(v)}"${G.pj===v?' selected':''}>${esc(v)}</option>`).join('')}<option value="__none"${G.pj=='__none'?' selected':''}>بدون مشروع</option></select>`};
+  return`<select id="pjs"${G.pj?' style="border-color:var(--acc);font-weight:700"':''}><option value="">كل المشاريع</option>${u.map(v=>`<option value="${esc(v)}"${G.pj===v?' selected':''}>${esc(nm[v]||v)}</option>`).join('')}<option value="__none"${G.pj=='__none'?' selected':''}>بدون مشروع</option></select>`};
 const expLbl=s=>{const pe=G.pe[s],b=[];if(pe)b.push(pnmA(SEC[s].in,pe));if(s=='c'&&G.pj)b.push(pjLbl());if(G.m!='all'&&(G.f||G.t))b.push(perLbl());return b.length?' ('+esc(b.join(' · '))+')':''};
 const uScope=()=>D.u.filter(z=>inR(z.d));
-const lists=()=>{const u=[...new Set(D.x.map(x=>(x.pr||'').trim()).filter(Boolean))];
+const lists=()=>{const u=Object.values(pjNames());
   $('dp').innerHTML=u.map(v=>`<option value="${esc(v)}">`).join('')};
 const perLbl=()=>G.m=='all'?'كل الفترات':G.m=='m'?'هذا الشهر':G.m=='pm'?'الشهر الماضي':((G.f||'…')+' إلى '+(G.t||'…'));
 const perSel=()=>`<select id="pm"><option value="all"${G.m=='all'?' selected':''}>كل الفترات</option><option value="m"${G.m=='m'?' selected':''}>هذا الشهر</option><option value="pm"${G.m=='pm'?' selected':''}>الشهر الماضي</option><option value="custom"${G.m=='custom'?' selected':''}>من تاريخ إلى تاريخ</option></select>`;
@@ -266,9 +270,9 @@ const secTop=s=>{const S=SEC[s],P=D[S.P],pe=G.pe[s];
 const topH=()=>G.v=='home'?'':`<div class="sec${G.v}">${swH()}${G.v=='u'?'<b style="font-size:17px">المبالغ المجهولة</b>':secTop(G.v)}</div>`;
 
 /* ===== صفحات الأقسام ===== */
-const projHtml=()=>{const m={};xScope().forEach(x=>{const k=(x.pr||'').trim()||'بدون مشروع';m[k]=(m[k]||0)+N(x.m)});
+const projHtml=()=>{const m={},nm=pjNames();xScope().forEach(x=>{const k=PK(x.pr);m[k]=(m[k]||0)+N(x.m)});
   const e=Object.entries(m).sort((a,b)=>b[1]-a[1]);
-  return e.length?e.map(([k,v])=>`<div class="pr"><span>${esc(k)}</span><b>${f2(v)}</b></div>`).join(''):'<div class="empty">لا يوجد</div>'};
+  return e.length?e.map(([k,v])=>`<div class="pr"><span>${k?esc(nm[k]||k):'بدون مشروع'}${k&&!RO()?` <button class="pc ed" style="padding:1px 8px;font-size:12px" data-act="pjren" data-k="${esc(k)}">✎ تغيير الاسم</button>`:''}</span><b>${f2(v)}</b></div>`).join('')+(RO()?'':'<div class="mut" style="font-size:12px;margin-top:4px">لدمج مشروعين: غيّر اسم واحد منهم لنفس اسم الثاني</div>'):'<div class="empty">لا يوجد</div>'};
 const tabTot=()=>{const L=perLbl();
   if(G.v=='u'){const a=uScope(),i=sum(a.filter(z=>z.o=='داخل')),o=sum(a.filter(z=>z.o=='خارج')),nb=a.filter(z=>z.o!='داخل'&&z.o!='خارج');
     return`<div class="ss"><div><small><span class="ob cr">دائن</span> (${L})</small><b class="pos">${f2(i)}</b></div><div><small><span class="ob dr">مدين</span></small><b class="neg">${f2(o)}</b></div><div><small>الفرق</small><b class="${cl(i-o)}">${f2(i-o)}</b></div></div>`+(nb.length?`<div class="mut" style="font-size:13px;margin:-2px 0 8px">⚪ ${nb.length} حركة بدون تحديد (مدين أو دائن) بمبلغ ${f2(sum(nb))}، ما انحسبت في الفرق</div>`:'')}
@@ -447,11 +451,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='go'){$('md').hidden=true;G.v=b.dataset.v;G.mg=false;render();window.scrollTo(0,0);return}
   if(act=='pe'){G.pe[G.v]=b.dataset.id;render();return}
   if(act=='mg'){G.mg=!G.mg;render();return}
+  if(act=='pjren'){const k=b.dataset.k,old=pjNames()[k]||k,L=D.x.filter(x=>PK(x.pr)===k);
+    const n=(prompt(`الاسم الجديد لمشروع "${old}"\n(${L.length} مصروف بيتغير اسم مشروعها)\nلو كتبت اسم مشروع موجود، ينضمون له.`,old)||'').replace(/\s+/g,' ').trim();
+    if(!n||n===old)return;
+    const ex=Object.entries(pjNames()).find(([kk])=>kk===PK(n)&&kk!==k);const fin=ex?ex[1]:n;
+    L.forEach(x=>x.pr=fin);D.x.filter(x=>PK(x.pr)===PK(fin)).forEach(x=>x.pr=fin);
+    if(G.pj===k)G.pj=PK(fin);save();render();alert(ex?`تم دمج "${old}" مع "${fin}"`:`تم تغيير الاسم إلى "${fin}"`);return}
   if(act=='tab'){G.tab[G.v]=b.dataset.t;render();window.scrollTo(0,0);return}
   if(act=='add'){const a=b.dataset.a,id=uid();
     if(a!='u'&&!PL(a).length){alert('أضف شخص أول من زر ✎ الأشخاص');G.mg=true;render();return}
     const o={id,d:today(),m:'',t:''};
-    if(a=='u'){o.o='خارج';o.s=''}else{o.p=G.pe[secOf(a)]||PL(a)[0].id;if(a=='x')o.pr=G.pj&&G.pj!='__none'?G.pj:''}
+    if(a=='u'){o.o='خارج';o.s=''}else{o.p=G.pe[secOf(a)]||PL(a)[0].id;if(a=='x')o.pr=G.pj&&G.pj!='__none'?pjLbl():''}
     D[a].push(o);save();
     if(!inR(o.d)){G.m='all';G.f='';G.t=''}
     if(a=='x')G.q='';
@@ -554,10 +564,10 @@ const exportX=sOnly=>{const sheets=[];
     sr.push([{v:'الإجمالي',s:6},...[1,2,3].map(j=>({v:T[j],f:`SUM(${colL(j)}2:${colL(j)}${Math.max(n,2)})`,s:7})),{v:'',s:6},{v:'',s:6}]);
     sheets.push(['ملخص '+S.n,sr,[20,16,16,16,14,16],s=='c'?'0F766E':'4A6889',false]);
     if(s=='c'){
-      const pj={};own('x').forEach(x=>{const k=(x.pr||'').trim()||'بدون مشروع';(pj[k]=pj[k]||{n:0,m:0});pj[k].n++;pj[k].m+=N(x.m)});
+      const pj={},nm=pjNames();own('x').forEach(x=>{const k=nm[PK(x.pr)]||'بدون مشروع';(pj[k]=pj[k]||{n:0,m:0});pj[k].n++;pj[k].m+=N(x.m)});
       sheets.push(mkSheet('حسب المشروع',['المشروع','عدد المصاريف','المجموع'],['t','n','n'],Object.entries(pj).sort((a,b)=>b[1].m-a[1].m).map(([k,v])=>[k,v.n,v.m]),[34,16,18],'7C3AED',[1,2]));
       sheets.push(mkSheet(SH.c,['الشخص','التاريخ','المبلغ','ملاحظة','التوقيع'],['t','d','n','t','t'],own('c').map(x=>[P('c')(x),x.d,x.m,x.t,sgTxt('c',x)]),[16,14,16,44,26],'2563EB',[2]));
-      sheets.push(mkSheet(SH.x,['الشخص','التاريخ','المبلغ','المشروع','ملاحظة'],['t','d','n','t','t'],own('x').map(x=>[P('x')(x),x.d,x.m,x.pr,x.t]),[16,14,16,26,44],'EA580C',[2]));
+      sheets.push(mkSheet(SH.x,['الشخص','التاريخ','المبلغ','المشروع','ملاحظة'],['t','d','n','t','t'],own('x').map(x=>[P('x')(x),x.d,x.m,nm[PK(x.pr)]||x.pr||'',x.t]),[16,14,16,26,44],'EA580C',[2]));
     }else{
       sheets.push(mkSheet(SH.l,['الشخص','التاريخ','المبلغ','ملاحظة','التوقيع'],['t','d','n','t','t'],own('l').map(x=>[P('l')(x),x.d,x.m,x.t,sgTxt('l',x)]),[16,14,16,44,26],'DC2626',[2]));
       sheets.push(mkSheet(SH.r,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],own('r').map(x=>[P('r')(x),x.d,x.m,x.t]),[16,14,16,44],'059669',[2]));
