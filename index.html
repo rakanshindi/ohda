@@ -118,7 +118,7 @@ td input[list]{font-size:12px;padding:4px 2px}
 .mdb{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;width:100%;max-width:440px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 .sgimg{display:block;width:100%;background:#fbfcfb;border:1px solid var(--line);border-radius:8px;margin-top:8px}
 .cv{display:block;width:100%;height:auto;background:#fbfcfb;border:2px dashed var(--line);border-radius:10px;touch-action:none;margin-top:4px}
-header[hidden]{display:none}.mnb{display:block;margin-top:4px;padding:1px 6px;font-size:11px;color:#5a4a8a;border-color:#c9c0e0;white-space:nowrap}.mn{font-size:12px;line-height:1.45;color:#5a4a8a;padding:4px 3px;white-space:pre-wrap}
+header[hidden]{display:none}.wab{display:block;text-align:center;background:#25a35a;color:#fff;font-weight:700;font-size:17px;padding:12px;border-radius:10px;text-decoration:none}.wab2{display:block;text-align:center;margin-top:8px;font-size:13px;color:var(--mut)}.mnb{display:block;margin-top:4px;padding:1px 6px;font-size:11px;color:#5a4a8a;border-color:#c9c0e0;white-space:nowrap}.mn{font-size:12px;line-height:1.45;color:#5a4a8a;padding:4px 3px;white-space:pre-wrap}
 .mc{padding:10px 12px;margin-bottom:10px}.mta{width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fbfcfb;font-size:15px;resize:vertical}#lg h1{font-size:19px}#lg[hidden]{display:none}
 </style>
 </head>
@@ -307,10 +307,18 @@ const phn=v=>{let d=String(v||'').replace(/[٠-٩]/g,c=>AD.indexOf(c)).replace(/
   if(/^05\d{8}$/.test(d))return'966'+d.slice(1);
   if(/^5\d{8}$/.test(d))return'966'+d;
   return d.length>=10?d:''};
+let WAMSG='';
 const isMob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
 // فتح واتساب: في الجوال يفتح التطبيق مباشرة بالرسالة (ومع الرقم إذا موجود)، وفي الكمبيوتر يفتح واتساب ويب
 const openWA=(ph,msg,w)=>{try{navigator.clipboard&&navigator.clipboard.writeText(msg).catch(()=>{})}catch(e){}
-  if(isMob){if(w)try{w.close()}catch(e){}location.href='whatsapp://send?'+(ph?'phone='+ph+'&':'')+'text='+encodeURIComponent(msg);return}
+  if(isMob){if(w)try{w.close()}catch(e){}WAMSG=msg;
+    // في الجوال: نعرض زر يضغطه راكان بنفسه (الجوال يمنع فتح واتساب تلقائياً بعد الانتظار)
+    const q=(ph?'phone='+ph+'&':'')+'text='+encodeURIComponent(msg);
+    $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 8px">إرسال عبر واتساب</h3>
+    <a class="wab" href="whatsapp://send?${q}" data-act="mdx">فتح واتساب</a>
+    <a class="wab2" href="https://api.whatsapp.com/send?${q}" target="_blank" rel="noopener" data-act="mdx">إذا ما فتح، جرّب هنا</a>
+    <div class="ft" style="margin-top:10px"><button data-act="wacopy">📋 نسخ الرسالة</button><button class="p" data-act="mdx">إغلاق</button></div><div id="wacm" class="mut" style="font-size:13px"></div></div>`;
+    $('md').hidden=false;return}
   const wa='https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(msg);if(w)w.location.href=wa;else window.open(wa,'_blank')||(location.href=wa)};
 const sgOf=it=>it.tk?SG[it.tk]:null;
 const sgChanged=(a,it,s)=>s&&(N(s.m)!==N(it.m)||(s.d||'')!==(it.d||'')||s.n!==pnmA(a,it.p));
@@ -450,6 +458,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='mnback'){const id=b.dataset.id;if(!D.ush||!cloud)return;if(!confirm('تمسح ملاحظة المدير وترجع الحركة عنده يكتبها من جديد؟'))return;
     b.disabled=true;cloud.shNoteDel(D.ush,id).then(()=>{delete MN[id];updMn()}).catch(e=>{b.disabled=false;alert('تعذر: '+(e.code||e.message))});return}
   if(act=='shx'){if(!confirm('إيقاف الرابط؟ المدير ما راح يقدر يفتحه، وملاحظاته تنحذف.'))return;const t=D.ush;D.ush='';save();shWatch();render();cloud.shDel(t).catch(()=>{});return}
+  if(act=='wacopy'){const done=()=>{const m=$('wacm');if(m)m.textContent='✓ تم النسخ، الصقها في واتساب'};
+    try{navigator.clipboard.writeText(WAMSG).then(done,()=>prompt('انسخ الرسالة:',WAMSG))}catch(e){prompt('انسخ الرسالة:',WAMSG)}return}
   if(act=='mdx'){$('md').hidden=true;return}
   if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{});if(b.dataset.a=='u'&&D.ush&&MN[b.dataset.id]&&cloud)cloud.shNoteDel(D.ush,b.dataset.id).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
   if(act=='addP'){const s=b.dataset.s,P=D[SEC[s].P],n=(prompt('اسم الشخص الجديد في '+SEC[s].n)||'').trim();if(!n)return;
