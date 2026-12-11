@@ -174,7 +174,7 @@ const pidA=(a,id)=>PL(a).find(p=>p.id===id);
 const pnmA=(a,id)=>{const p=pidA(a,id);return p?p.n:'؟'};
 let ME={role:'admin',name:'',code:'',pc:'',pl:''};const RO=()=>ME.role=='viewer';const MGR=()=>!RO();
 let STAFF=[],PEND=[],SX=null;
-const G={v:'home',tab:{c:'x',l:'l'},pe:{c:'',l:''},mg:false,m:'all',f:'',t:'',q:''};
+const G={v:'home',tab:{c:'x',l:'l'},pe:{c:'',l:''},mg:false,m:'all',f:'',t:'',q:'',pj:''};
 const sum=a=>a.reduce((s,x)=>s+N(x.m),0);
 const bal=v=>Math.abs(v)<0.005?'<span class="mut">0</span>':v>0?`<span class="neg">${f2(v)} <small>مدين</small></span>`:`<span class="pos">${f2(-v)} <small>دائن</small></span>`;
 const bt=v=>Math.abs(v)<0.005?'مسدد':v>0?'مدين':'دائن';
@@ -218,7 +218,13 @@ const addBtn=(a,l)=>`<button class="p add" data-act="add" data-a="${a}">+ ${l}</
 const pcol=(a,w)=>G.pe[secOf(a)]?[]:[['p','الشخص','P',w]];
 const scope=a=>{const pe=G.pe[secOf(a)];return pe?D[a].filter(x=>x.p===pe):D[a]};
 const pScope=a=>scope(a).filter(x=>inR(x.d));
-const xScope=()=>pScope('x').filter(x=>!G.q||[x.pr,x.t,pnmA('x',x.p)].join(' ').includes(G.q));
+const pjOk=x=>{const k=(x.pr||'').trim();return!G.pj||(G.pj=='__none'?!k:k===G.pj)};
+const xScope=()=>pScope('x').filter(x=>pjOk(x)&&(!G.q||[x.pr,x.t,pnmA('x',x.p)].join(' ').includes(G.q)));
+const pjLbl=()=>G.pj=='__none'?'بدون مشروع':G.pj;
+const pjSel=()=>{const u=[...new Set(scope('x').map(x=>(x.pr||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ar'));
+  if(G.pj&&G.pj!='__none'&&!u.includes(G.pj))u.unshift(G.pj);
+  return`<select id="pjs"${G.pj?' style="border-color:var(--acc);font-weight:700"':''}><option value="">كل المشاريع</option>${u.map(v=>`<option value="${esc(v)}"${G.pj===v?' selected':''}>${esc(v)}</option>`).join('')}<option value="__none"${G.pj=='__none'?' selected':''}>بدون مشروع</option></select>`};
+const expLbl=s=>{const pe=G.pe[s],b=[];if(pe)b.push(pnmA(SEC[s].in,pe));if(s=='c'&&G.pj)b.push(pjLbl());if(G.m!='all'&&(G.f||G.t))b.push(perLbl());return b.length?' ('+esc(b.join(' · '))+')':''};
 const uScope=()=>D.u.filter(z=>inR(z.d));
 const lists=()=>{const u=[...new Set(D.x.map(x=>(x.pr||'').trim()).filter(Boolean))];
   $('dp').innerHTML=u.map(v=>`<option value="${esc(v)}">`).join('')};
@@ -276,7 +282,7 @@ const pgSec=()=>{const s=G.v,t=G.tab[s],pe=G.pe[s];
                    :t=='c'||t=='l'?[['d','التاريخ','d',27],...pcol(t,17),['m','المبلغ','n',16],['t','ملاحظة','',36],...(RO()?[]:[['sg','التوقيع','S',10]])]
                    :[['d','التاريخ','d',27],...pcol(t,17),['m','المبلغ','n',16],['t','ملاحظة','',42]];
   const tl={x:'المصاريف',c:'العهدة',l:'السلف',r:'التسديد'}[t];
-  return`<div class="sec${s}"><div class="tb2"><button class="ex" data-act="exp" data-s="${s}"><span class="i">⬇</span>كشف ${SEC[s].n} Excel${pe?' ('+esc(pnmA(t,pe))+')':''}</button><button class="im" data-act="imp" data-a="${t}"><span class="i">⬆</span>استيراد ${tl}</button></div><div class="tb">${addBtn(t,lbl)}${t=='x'?`<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}">`:''}${perSel()}</div>${perDates()}
+  return`<div class="sec${s}"><div class="tb2"><button class="ex" data-act="exp" data-s="${s}"><span class="i">⬇</span>كشف ${SEC[s].n} Excel${expLbl(s)}</button><button class="im" data-act="imp" data-a="${t}"><span class="i">⬆</span>استيراد ${tl}</button></div><div class="tb">${addBtn(t,lbl)}${t=='x'?pjSel()+`<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}">`:''}${perSel()}</div>${perDates()}
 <div id="tt">${tabTot()}</div>
 ${t=='x'?`<details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>`:''}
 ${tbl(t,t=='x'?xScope():pScope(t),cols)}</div>`};
@@ -414,6 +420,7 @@ const mgrPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">�
 document.addEventListener('change',e=>{const el=e.target;
   if(el.classList&&el.classList.contains('osel')){el.classList.toggle('o-cr',el.value=='داخل');el.classList.toggle('o-dr',el.value=='خارج')}
   if(el.id=='pm'){G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
+  if(el.id=='pjs'){G.pj=el.value;render();return}
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;render();return}
   if(el.id=='qs'){G.q=el.value.trim();render();const q=$('qs');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return}
   if(el.id=='impFile'){const f=el.files[0],a=G.impA;el.value='';if(a)doImportOne(a,f);else doImport(f);return}
@@ -444,7 +451,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='add'){const a=b.dataset.a,id=uid();
     if(a!='u'&&!PL(a).length){alert('أضف شخص أول من زر ✎ الأشخاص');G.mg=true;render();return}
     const o={id,d:today(),m:'',t:''};
-    if(a=='u'){o.o='خارج';o.s=''}else{o.p=G.pe[secOf(a)]||PL(a)[0].id;if(a=='x')o.pr=''}
+    if(a=='u'){o.o='خارج';o.s=''}else{o.p=G.pe[secOf(a)]||PL(a)[0].id;if(a=='x')o.pr=G.pj&&G.pj!='__none'?G.pj:''}
     D[a].push(o);save();
     if(!inR(o.d)){G.m='all';G.f='';G.t=''}
     if(a=='x')G.q='';
@@ -538,7 +545,7 @@ const mkSheet=(name,head,types,data,widths,tab,total)=>{
   return[name,rows,widths,tab,total!=null]};
 const exportX=sOnly=>{const sheets=[];
   (sOnly?(sOnly=='u'?[]:[sOnly]):['c','l']).forEach(s=>{const S=SEC[s],pe=sOnly?G.pe[s]:'',people=D[S.P].filter(p=>!pe||p.id===pe);
-    const own=a=>sortA(pe?D[a].filter(x=>x.p===pe):D[a]),P=a=>x=>pnmA(a,x.p);
+    const fl=!!sOnly,own=a=>sortA((pe?D[a].filter(x=>x.p===pe):D[a]).filter(x=>!fl||(inR(x.d)&&(a!='x'||pjOk(x))))),P=a=>x=>pnmA(a,x.p);
     const hd=s=='c'?['الشخص','استلم عهدة','صرف','رصيد العهدة','الحالة','الجوال']:['الشخص','أخذ سلفة','سدّد','رصيد السلفة','الحالة','الجوال'];
     const sr=[hd.map(h=>({v:h,s:1}))],T=[0,0,0,0];
     people.forEach((p,i)=>{const a=sum(D[S.in].filter(x=>x.p===p.id)),b=sum(D[S.out].filter(x=>x.p===p.id)),v=a-b,z=i%2==1;T[1]+=a;T[2]+=b;T[3]+=v;
@@ -555,10 +562,11 @@ const exportX=sOnly=>{const sheets=[];
       sheets.push(mkSheet(SH.l,['الشخص','التاريخ','المبلغ','ملاحظة','التوقيع'],['t','d','n','t','t'],own('l').map(x=>[P('l')(x),x.d,x.m,x.t,sgTxt('l',x)]),[16,14,16,44,26],'DC2626',[2]));
       sheets.push(mkSheet(SH.r,['الشخص','التاريخ','المبلغ','ملاحظة'],['t','d','n','t'],own('r').map(x=>[P('r')(x),x.d,x.m,x.t]),[16,14,16,44],'059669',[2]));
     }});
-  if(!sOnly||sOnly=='u')sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','وصف العملية','ملاحظة','ملاحظة المدير'],['d','n','d','t','t','t'],sortA(D.u).map(x=>[x.d,x.m,OL(x.o),x.t,x.s,(MN[x.id]&&MN[x.id].t)||'']),[14,16,12,44,22,30],'6B7280',[1]));
+  if(!sOnly||sOnly=='u')sheets.push(mkSheet(SH.u,['التاريخ','المبلغ','العملية','وصف العملية','ملاحظة','ملاحظة المدير'],['d','n','d','t','t','t'],sortA(sOnly?D.u.filter(z=>inR(z.d)):D.u).map(x=>[x.d,x.m,OL(x.o),x.t,x.s,(MN[x.id]&&MN[x.id].t)||'']),[14,16,12,44,22,30],'6B7280',[1]));
   const pe=sOnly&&sOnly!='u'?G.pe[sOnly]:'';
+  const ext=sOnly&&sOnly!='u'?(sOnly=='c'&&G.pj?'-'+pjLbl():'')+(G.m!='all'&&(G.f||G.t)?'-'+(G.f||'')+'-الى-'+(G.t||''):''):sOnly=='u'&&G.m!='all'&&(G.f||G.t)?'-'+(G.f||'')+'-الى-'+(G.t||''):'';
   const a=document.createElement('a');a.href=URL.createObjectURL(xlsxMake(sheets));
-  a.download=(sOnly=='u'?'كشف-المبالغ-المجهولة':sOnly?'كشف-'+SEC[sOnly].n+(pe?'-'+pnmA(SEC[sOnly].in,pe):''):'نسخة-احتياطية-عهد-وسلف')+'-'+today()+'.xlsx';a.click()};
+  a.download=(sOnly=='u'?'كشف-المبالغ-المجهولة':sOnly?'كشف-'+SEC[sOnly].n+(pe?'-'+pnmA(SEC[sOnly].in,pe):''):'نسخة-احتياطية-عهد-وسلف')+ext.replace(/[\\/:*?"<>|]/g,'')+'-'+today()+'.xlsx';a.click()};
 const fromXlsx=async f=>{const w=await xlsxRead(await f.arrayBuffer());
   const rows=n=>{const r=w[n];if(!r||!r.length)return[];const h=(r[0]||[]).map(v=>String(v||'').trim());
     return r.slice(1).filter(x=>x&&x.some(v=>v!==''&&v!=null)&&!x.some(v=>/^(ال)?اجمالي|^المجموع|^مجموع/.test(HN(v)))).map(x=>{const o={};h.forEach((k,i)=>{if(k)o[k]=x[i]==null?'':x[i]});return o})};
