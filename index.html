@@ -488,17 +488,17 @@ const zipRead=async buf=>{const u=new Uint8Array(buf),v=new DataView(buf);let e=
     const name=dec.decode(u.subarray(p+46,p+46+nl));const ln=v.getUint16(lo+26,true),lx=v.getUint16(lo+28,true),st=lo+30+ln+lx;
     const raw=u.subarray(st,st+cs);out[name]=m==0?raw:m==8?await inflate(raw):null;p+=46+nl+xl+cl2}
   return out};
-const xlsxRead=async buf=>{const z=await zipRead(buf),P=new DOMParser(),tx=n=>z[n]?dec.decode(z[n]):'',X=n=>P.parseFromString(tx(n),'application/xml');
-  const ss=[];if(z['xl/sharedStrings.xml'])[...X('xl/sharedStrings.xml').getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
+const xlsxRead=async buf=>{const z0=await zipRead(buf),z={};Object.keys(z0).forEach(k=>{z[k]=z0[k];z[k.toLowerCase()]=z0[k]});const P=new DOMParser(),tx=n=>z[n]?dec.decode(z[n]):'',X=n=>P.parseFromString(tx(n),'application/xml');
+  const ss=[];if(z['xl/sharedstrings.xml'])[...X('xl/sharedstrings.xml').getElementsByTagName('si')].forEach(si=>ss.push([...si.getElementsByTagName('t')].map(t=>t.textContent).join('')));
   const rels={};[...X('xl/_rels/workbook.xml.rels').getElementsByTagName('Relationship')].forEach(r=>rels[r.getAttribute('Id')]=r.getAttribute('Target'));
   const out={};
   for(const sh of X('xl/workbook.xml').getElementsByTagName('sheet')){
     let t=rels[sh.getAttribute('r:id')]||rels[sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')];if(!t)continue;
-    t=t.replace(/^\//,'');if(!t.startsWith('xl/'))t='xl/'+t;
-    const rows=[];[...X(t).getElementsByTagName('row')].forEach(r=>{const row=[];[...r.getElementsByTagName('c')].forEach(c=>{
-      const ref=c.getAttribute('r')||'',L=ref.replace(/\d/g,''),ci=[...L].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1,ty=c.getAttribute('t');
+    t=t.replace(/^\//,'');if(!t.startsWith('xl/'))t='xl/'+t;if(!z[t])t=t.toLowerCase();
+    const rows=[];[...X(t).getElementsByTagName('row')].forEach(r=>{const row=[];let nx=0;[...r.getElementsByTagName('c')].forEach(c=>{
+      const ref=c.getAttribute('r')||'',L=ref.replace(/\d/g,'').toUpperCase(),ci=L?[...L].reduce((a,ch)=>a*26+ch.charCodeAt(0)-64,0)-1:nx,ty=c.getAttribute('t');nx=ci+1;
       const ve=c.getElementsByTagName('v')[0];let val='';
-      if(ty=='s')val=ss[+ve.textContent]||'';else if(ty=='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(ve)val=ty=='str'||ty=='e'?ve.textContent:parseFloat(ve.textContent);
+      if(ty=='s')val=ve?ss[+ve.textContent]||'':'';else if(ty=='b')val=ve?ve.textContent:'';else if(ty=='inlineStr')val=[...c.getElementsByTagName('t')].map(x=>x.textContent).join('');else if(ve)val=ty=='str'||ty=='e'?ve.textContent:parseFloat(ve.textContent);
       row[ci]=val});rows.push(row)});
     out[sh.getAttribute('name')]=rows}
   return out};
@@ -574,16 +574,25 @@ const TBN={c:'العهدة',x:'المصاريف',l:'السلف',r:'التسدي�
 const HK={p:['الشخص','الاسم','اسم الموظف','الموظف','اسم الشخص'],d:['التاريخ','تاريخ'],m:['المبلغ','القيمة','مبلغ'],
   pr:['المشروع','العمارة','المشروع / العمارة'],t:['ملاحظة','الملاحظة','البيان','الوصف','التفاصيل','وصف العملية'],
   o:['العملية','النوع'],dr:['مدين','خارج'],cr:['دائن','داخل'],s:['ملاحظتي']};
+const HN=v=>String(v==null?'':v).replace(/[ً-ْـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim();
+// تعرّف الأعمدة حتى لو الاسم مختلف شوي (مثل: مبلغ السداد، تاريخ التسديد، اسم الموظف)
+const HT={
+  pr:h=>/مشروع|عماره/.test(h),
+  m:h=>/مبلغ|قيمه|^المسدد$|^سداد$|^السداد$|^تسديد$|^التسديد$|^الدفعه$|^المدفوع$/.test(h),
+  dr:h=>/مدين|خارج/.test(h)&&!/مبلغ/.test(h),cr:h=>/دائن|داخل/.test(h)&&!/مبلغ/.test(h),
+  d:h=>/تاريخ/.test(h),p:h=>/^الاسم$|^اسم$|شخص|موظف|اسم الموظف|المستلم|العامل/.test(h)&&!/مشروع|عماره/.test(h),
+  o:h=>/^العمليه$|^النوع$|^نوع العمليه$/.test(h),s:h=>/^ملاحظتي$/.test(h),
+  t:h=>/ملاحظ|بيان|وصف|تفاصيل|شرح/.test(h)};
 const fromXlsxOne=async(f,a)=>{const w=await xlsxRead(await f.arrayBuffer()),names=Object.keys(w);
-  const isHead=r=>(r||[]).some(v=>[...HK.m,...HK.dr,...HK.cr].includes(String(v||'').trim()));
+  const isHead=r=>(r||[]).some(v=>{const h=HN(v);return h&&(HT.m(h)||HT.dr(h)||HT.cr(h))});
   // الورقة: اللي اسمها نفس الخانة، وإلا أول ورقة فيها عمود المبلغ
-  const nm=names.find(n=>n.trim()==SH[a])||names.find(n=>(w[n]||[]).slice(0,10).some(isHead));
-  if(!nm)return null;
-  const R=w[nm],hi=R.slice(0,10).findIndex(isHead),H=(R[hi]||[]).map(v=>String(v||'').trim());
-  const col=k=>{for(const x of HK[k]){const i=H.indexOf(x);if(i>=0)return i}return-1};
+  const nm=names.find(n=>HN(n)==HN(SH[a])&&(w[n]||[]).slice(0,25).some(isHead))||names.find(n=>(w[n]||[]).slice(0,25).some(isHead));
+  if(!nm){const fr=(w[names[0]]||[]).find(r=>r&&r.some(v=>v!==''&&v!=null))||[];return{rows:[],heads:fr.filter(v=>v!==''&&v!=null).map(String)}}
+  const R=w[nm],hi=R.slice(0,25).findIndex(isHead),H=(R[hi]||[]).map(HN);
+  const col=k=>{let i=H.indexOf(HN((HK[k]||[])[0]));if(i>=0)return i;return H.findIndex(h=>h&&HT[k](h))};
   const C={p:col('p'),d:col('d'),m:col('m'),pr:col('pr'),o:col('o'),dr:col('dr'),cr:col('cr'),s:col('s')};
-  const vi=H.indexOf('وصف العملية');C.t=vi>=0?vi:col('t');
-  if(a=='u'&&vi>=0&&C.s<0)C.s=H.indexOf('ملاحظة');
+  const vi=H.indexOf('وصف العمليه');C.t=vi>=0?vi:H.findIndex((h,k)=>h&&HT.t(h)&&k!==C.s);
+  if(a=='u'&&vi>=0&&C.s<0)C.s=H.indexOf('ملاحظه');
   const g=(r,i)=>i>=0&&r[i]!=null?r[i]:'';
   const out=[];
   R.slice(hi+1).forEach(r=>{if(!r||!r.some(v=>v!==''&&v!=null))return;
@@ -598,7 +607,7 @@ const fromXlsxOne=async(f,a)=>{const w=await xlsxRead(await f.arrayBuffer()),nam
   return{rows:out,hasP:C.p>=0}};
 const doImportOne=async(a,f)=>{if(!f)return;let r;
   try{r=await fromXlsxOne(f,a)}catch(e){alert('تعذر قراءة الملف. لازم يكون ملف Excel (xlsx)');return}
-  if(!r||!r.rows.length){alert('ما لقيت بيانات في الملف. لازم يكون فيه عمود "المبلغ" (أو مدين/دائن للمجهول) والتاريخ');return}
+  if(!r||!r.rows.length){alert('ما لقيت بيانات في الملف.\nلازم يكون فيه عمود اسمه فيه كلمة "المبلغ" (مثل: المبلغ، مبلغ السداد)، وعمود "التاريخ".'+(r&&r.heads&&r.heads.length?'\n\nالأعمدة اللي لقيتها في الملف:\n'+r.heads.join(' | '):''));return}
   const pe=a=='u'?'':G.pe[secOf(a)],L=a=='u'?null:PL(a),pn=pe?pnmA(a,pe):'';
   if(a!='u'&&!r.hasP&&!pe){alert('الملف ما فيه عمود "الشخص".\nاختر الشخص أول من الأسماء فوق، وبعدين استورد، وكل السطور بتنحط باسمه.');return}
   if(a!='u')r.rows.forEach(x=>{if(!x.p)x.p=pn});
