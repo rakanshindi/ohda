@@ -538,7 +538,7 @@ const exportX=sOnly=>{const sheets=[];
   a.download=(sOnly=='u'?'كشف-المبالغ-المجهولة':sOnly?'كشف-'+SEC[sOnly].n+(pe?'-'+pnmA(SEC[sOnly].in,pe):''):'نسخة-احتياطية-عهد-وسلف')+'-'+today()+'.xlsx';a.click()};
 const fromXlsx=async f=>{const w=await xlsxRead(await f.arrayBuffer());
   const rows=n=>{const r=w[n];if(!r||!r.length)return[];const h=(r[0]||[]).map(v=>String(v||'').trim());
-    return r.slice(1).filter(x=>x&&x.some(v=>v!==''&&v!=null)&&String(x[0]||'').trim()!='الإجمالي').map(x=>{const o={};h.forEach((k,i)=>{if(k)o[k]=x[i]==null?'':x[i]});return o})};
+    return r.slice(1).filter(x=>x&&x.some(v=>v!==''&&v!=null)&&!x.some(v=>/^(ال)?اجمالي|^المجموع|^مجموع/.test(HN(v)))).map(x=>{const o={};h.forEach((k,i)=>{if(k)o[k]=x[i]==null?'':x[i]});return o})};
   const o={pc:[],pl:[],c:[],x:[],l:[],r:[],u:[]};
   const per=(a,n)=>{n=String(n||'').trim();const L=o[SEC[secOf(a)].P];if(n&&!L.includes(n))L.push(n);return n};
   ['c','l','r'].forEach(a=>rows(SH[a]).forEach(x=>o[a].push({p:per(a,x['الشخص']),d:dt(x['التاريخ']),m:N(x['المبلغ']),t:String(x['ملاحظة']||'')})));
@@ -596,14 +596,16 @@ const fromXlsxOne=async(f,a)=>{const w=await xlsxRead(await f.arrayBuffer()),nam
   const g=(r,i)=>i>=0&&r[i]!=null?r[i]:'';
   const out=[];
   R.slice(hi+1).forEach(r=>{if(!r||!r.some(v=>v!==''&&v!=null))return;
-    if(r.some(v=>['الإجمالي','المجموع','الاجمالي'].includes(String(v||'').trim())))return;
+    if(r.some(v=>/^(ال)?اجمالي|^المجموع|^مجموع/.test(HN(v))))return; // صفوف الإجمالي والملخص
     const x={d:dt(g(r,C.d)),t:String(g(r,C.t)||'')};
     if(a=='u'){
       if(C.m>=0){x.m=N(g(r,C.m));x.o=OP(g(r,C.o))}
       else{const dv=N(g(r,C.dr)),cv=N(g(r,C.cr));x.m=dv||cv;x.o=dv?'خارج':cv?'داخل':''}
       x.s=String(g(r,C.s)||'')}
     else{x.m=N(g(r,C.m));x.p=String(g(r,C.p)||'').trim();if(a=='x')x.pr=String(g(r,C.pr)||'')}
-    if(!x.m&&!x.t)return;out.push(x)});
+    if(!x.m&&!x.t)return;
+    if(C.d>=0&&!x.d&&!(x.p||''))return; // صف بدون تاريخ وبدون شخص = مو حركة
+    out.push(x)});
   return{rows:out,hasP:C.p>=0}};
 const doImportOne=async(a,f)=>{if(!f)return;let r;
   try{r=await fromXlsxOne(f,a)}catch(e){alert('تعذر قراءة الملف. لازم يكون ملف Excel (xlsx)');return}
