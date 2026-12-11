@@ -307,6 +307,11 @@ const phn=v=>{let d=String(v||'').replace(/[٠-٩]/g,c=>AD.indexOf(c)).replace(/
   if(/^05\d{8}$/.test(d))return'966'+d.slice(1);
   if(/^5\d{8}$/.test(d))return'966'+d;
   return d.length>=10?d:''};
+const isMob=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+// فتح واتساب: في الجوال يفتح التطبيق مباشرة بالرسالة (ومع الرقم إذا موجود)، وفي الكمبيوتر يفتح واتساب ويب
+const openWA=(ph,msg,w)=>{try{navigator.clipboard&&navigator.clipboard.writeText(msg).catch(()=>{})}catch(e){}
+  if(isMob){if(w)try{w.close()}catch(e){}location.href='whatsapp://send?'+(ph?'phone='+ph+'&':'')+'text='+encodeURIComponent(msg);return}
+  const wa='https://wa.me/'+(ph||'')+'?text='+encodeURIComponent(msg);if(w)w.location.href=wa;else window.open(wa,'_blank')||(location.href=wa)};
 const sgOf=it=>it.tk?SG[it.tk]:null;
 const sgChanged=(a,it,s)=>s&&(N(s.m)!==N(it.m)||(s.d||'')!==(it.d||'')||s.n!==pnmA(a,it.p));
 const sgState=(a,it)=>{const s=sgOf(it);if(!it.tk||!s)return'no';if(s.st!='ok')return'wait';return sgChanged(a,it,s)?'chg':'ok'};
@@ -325,13 +330,12 @@ const doSign=async(a,id,force)=>{const it=D[a].find(x=>x.id===id);if(!it)return;
   if(!ph){const v=prompt(`رقم جوال ${p.n} غير مسجل.\nاكتب رقمه (مثال: 05xxxxxxxx)`);if(v==null)return;ph=phn(v);
     if(!ph){alert('الرقم غير صحيح');return}p.ph=v.trim();save()}
   const isNew=!it.tk||!s;if(!it.tk){it.tk=tok();save()}
-  const w=window.open('','_blank');
+  const w=isMob?null:window.open('','_blank');
   try{await cloud.sgPut(it.tk,{k:secOf(a),n:p.n,m:N(it.m),d:it.d||'',t:it.t||''},isNew)}
   catch(e){if(w)w.close();alert('تعذر إنشاء طلب التوقيع: '+(e.code||e.message));return}
   const url=location.origin+location.pathname+'?s='+it.tk,kn=secOf(a)=='c'?'عهدة':'سلفة';
   const msg=`السلام عليكم ${p.n}\nشركة غسان القابضة\nنرجو التوقيع على استلام ${kn} بمبلغ ${f2(N(it.m))} ريال بتاريخ ${it.d||''}\nافتح الرابط ووقّع:\n${url}`;
-  const wa='https://wa.me/'+ph+'?text='+encodeURIComponent(msg);
-  if(w)w.location.href=wa;else location.href=wa};
+  openWA(ph,msg,w)};
 const showSig=(a,it,s)=>{const chg=sgChanged(a,it,s),kn=secOf(a)=='c'?'عهدة':'سلفة';
   $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 6px">إقرار استلام ${kn}</h3>
   <div class="pr"><span>الاسم</span><b>${esc(s.n)}</b></div><div class="pr"><span>المبلغ</span><b>${f2(N(s.m))}</b></div>
@@ -368,15 +372,17 @@ const mnCell=it=>{const n=MN[it.id];return`<div class="mn" data-mn="${it.id}">${
 const mnCount=()=>D.u.filter(x=>MN[x.id]&&MN[x.id].t).length;
 const updMn=()=>{document.querySelectorAll('[data-mn]').forEach(e=>{const n=MN[e.dataset.mn];e.innerHTML=n&&n.t?esc(n.t):''});document.querySelectorAll('[data-mnc]').forEach(e=>{const k=mnCount();e.innerHTML=k?`📝 ${k} ملاحظة من المدير`:''})};
 const shBar=()=>!ON?'':D.ush
-  ?`<div class="tb"><button data-act="shs">📤 إرسال رابط المدير</button><button class="x" data-act="shx">⛔ إيقاف الرابط</button></div><div class="mut" style="font-size:13px;margin:-4px 0 8px">الحركة اللي يكتب عليها المدير ملاحظة تختفي عنده وتبقى عندك. بعد ما تسجلها احذف السطر. <b data-mnc style="color:#5a4a8a">${mnCount()?`📝 ${mnCount()} ملاحظة من المدير`:''}</b></div>`
+  ?`<div class="tb"><button data-act="shs">📤 إرسال رابط المدير</button><button data-act="shph">📞 ${D.mph?esc(D.mph):'رقم المدير'}</button><button class="x" data-act="shx">⛔ إيقاف الرابط</button></div><div class="mut" style="font-size:13px;margin:-4px 0 8px">الحركة اللي يكتب عليها المدير ملاحظة تختفي عنده وتبقى عندك. بعد ما تسجلها احذف السطر. <b data-mnc style="color:#5a4a8a">${mnCount()?`📝 ${mnCount()} ملاحظة من المدير`:''}</b></div>`
   :`<div class="tb"><button data-act="shs">🔗 إنشاء رابط للمدير يكتب ملاحظاته</button></div>`;
+const askMph=()=>{const v=prompt('رقم جوال المدير اللي يكتب الملاحظات (مثال: 05xxxxxxxx)\nاتركه فاضي إذا تبي تختار الشخص من واتساب كل مرة',D.mph||'');
+  if(v==null)return false;if(v.trim()&&!phn(v)){alert('الرقم غير صحيح');return false}D.mph=v.trim();save();render();return true};
 const shSend=async()=>{if(!ON){alert('الرابط يحتاج ربط الموقع بالسحابة (Firebase) أول');return}
-  const w=window.open('','_blank');
+  if(D.mph==null&&!askMph())return;
+  const w=isMob?null:window.open('','_blank');
   try{if(!D.ush){D.ush=tok();await cloud.shSet(D.ush,uItems(),true);save();render()}else await cloud.shSet(D.ush,uItems())}
   catch(e){if(w)w.close();alert('تعذر إنشاء الرابط: '+(e.code||e.message));return}
   const url=location.origin+location.pathname+'?m='+D.ush;
-  const wa='https://wa.me/?text='+encodeURIComponent(`السلام عليكم\nشركة غسان القابضة\nهذي المبالغ المجهولة، نرجو كتابة ملاحظاتك على كل حركة:\n${url}`);
-  if(w)w.location.href=wa;else location.href=wa};
+  openWA(phn(D.mph||''),`السلام عليكم\nشركة غسان القابضة\nهذي المبالغ المجهولة، نرجو كتابة ملاحظاتك على كل حركة:\n${url}`,w)};
 const mgrPage=async(tk,api)=>{const A=$('app');A.innerHTML='<div class="empty">… جاري التحميل</div>';
   const dr={},sent=new Set();
   api.watch(d=>{if(!d){A.innerHTML='<div class="empty">الرابط غير صحيح أو تم إيقافه</div>';return}
@@ -411,6 +417,8 @@ document.addEventListener('change',e=>{const el=e.target;
   const a=el.dataset.a;if(!a||RO())return;
   const it=D[a].find(x=>x.id===el.dataset.id);if(!it)return;
   const f=el.dataset.f,isN=el.classList.contains('n');
+  if(f=='m'&&it.m!==''&&it.m!=null&&N(el.value)!==N(it.m)){
+    if(!confirm(`⚠️ تعديل المبلغ\nمن ${f2(N(it.m))} إلى ${el.value.trim()===''?'فاضي':f2(N(el.value))}\nمتأكد؟`)){el.value=it.m;return}}
   it[f]=isN?(el.value.trim()===''?'':N(el.value)):el.value;if(isN)el.value=it[f];
   save();
   if(f=='d'||f=='p')render();else sumRefresh();
@@ -436,6 +444,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     if(!confirm('سيُلغى التوقيع الحالي ويُرسل طلب توقيع جديد. متأكد؟'))return;
     cloud.sgReset(it.tk).then(()=>{SG[it.tk]={...SG[it.tk],st:'wait'};updSg();doSign(b.dataset.a,b.dataset.id,true)}).catch(e=>alert('تعذر: '+(e.code||e.message)));return}
   if(act=='shs'){shSend();return}
+  if(act=='shph'){askMph();return}
   if(act=='shx'){if(!confirm('إيقاف الرابط؟ المدير ما راح يقدر يفتحه، وملاحظاته تنحذف.'))return;const t=D.ush;D.ush='';save();shWatch();render();cloud.shDel(t).catch(()=>{});return}
   if(act=='mdx'){$('md').hidden=true;return}
   if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{});if(b.dataset.a=='u'&&D.ush&&MN[b.dataset.id]&&cloud)cloud.shNoteDel(D.ush,b.dataset.id).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
