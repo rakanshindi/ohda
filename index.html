@@ -722,6 +722,8 @@ const fromGh=async f=>{const w=await xlsxRead(await f.arrayBuffer()),names=Objec
     rows.push({d:dt(g(r,C.d)),g:String(g(r,C.p)||'').replace(/\s+/g,' ').trim(),m,pr:String(g(r,C.pr)||'').replace(/\s+/g,' ').trim(),t:String(g(r,C.t)||''),gid:String(g(r,C.id)||'').trim()})});
   return{rows,hasId:C.id>=0}};
 // الشخص في العهدة: نفس الاسم، وإلا اختيارك السابق
+// اسم صاحب العهدة لو المشروع "عهدة فلان"
+const gCus=pr=>{const m=String(pr||'').trim().match(/^عهد[ةه]\s+(.+)$/);return m?m[1].replace(/\s+/g,' ').trim():''};
 const gFind=n=>{const k=GK(n),p=D.pc.find(q=>GK(q.n)===k);if(p)return p.id;const v=(D.gm||{})[k];if(v==='__skip'||(v&&D.pc.some(q=>q.id===v)))return v;return''};
 const doImportG=async f=>{if(!f)return;let r;
   try{r=await fromGh(f)}catch(e){alert('تعذر قراءة الملف. لازم يكون ملف Excel (xlsx)');return}
@@ -729,61 +731,73 @@ const doImportG=async f=>{if(!f)return;let r;
   if(!r.rows.length){alert('ما لقيت فواتير في الملف');return}
   if(!r.hasId&&!confirm('هذا الملف من نسخة قديمة لموقع غسان 1 (ما فيه رقم الفاتورة)، فالفواتير المعدّلة ممكن تتكرر.\nالأفضل تصدّر ملف جديد من غسان 1.\nتكمل بهذا الملف؟'))return;
   GI={rows:r.rows,map:{}};
-  const unk=[...new Set(r.rows.map(x=>x.g||'بدون اسم'))].filter(n=>!gFind(n));
+  const unk=[...new Set(r.rows.flatMap(x=>[x.g||'بدون اسم',gCus(x.pr)]).filter(Boolean))].filter(n=>!gFind(n));
   if(unk.length)gMapOpen(unk);else gReview()};
 const gMapOpen=unk=>{GI.unk=unk;const L=[...D.pc].sort((a,b)=>a.n.localeCompare(b.n,'ar'));
   $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 4px">📥 استيراد من غسان 1</h3>
-<div class="mut" style="font-size:13px">هذي الأسماء مو موجودة في العهدة. اختر لكل اسم الشخص اللي تنزل فواتيره على عهدته:</div>
-${unk.map((n,i)=>`<div class="gmr"><b>${esc(n)}</b><select class="gms" data-i="${i}"><option value="">— اختر —</option>${L.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}<option value="__new">➕ أضفه شخص جديد باسم «${esc(n)}»</option><option value="__skip">⏭ لا تستورد فواتيره</option></select></div>`).join('')}
+<div class="mut" style="font-size:13px">هذي الأسماء مو موجودة في العهدة (اسم موظف أضاف فواتير، أو اسم في مشروع "عهدة فلان"). اختر لكل اسم الشخص اللي يقابله:</div>
+${unk.map((n,i)=>`<div class="gmr"><b>${esc(n)}</b><select class="gms" data-i="${i}"><option value="">— اختر —</option>${L.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}<option value="__new">➕ أضفه شخص جديد باسم «${esc(n)}»</option><option value="__skip">⏭ تخطّي هذا الاسم</option></select></div>`).join('')}
 <div class="mut" style="font-size:12px;margin:4px 0 10px">الموقع يتذكر اختيارك للمرات الجاية.</div>
 <div class="tb" style="margin:0"><button class="p" data-act="gmap">التالي ←</button><button data-act="mdx">إلغاء</button></div></div>`;
   $('md').hidden=false};
 const gMapNext=()=>{if(!GI)return;const sel=[...document.querySelectorAll('.gms')];
-  if(sel.some(s=>!s.value)){alert('اختر لكل اسم شخص (أو "لا تستورد فواتيره")');return}
+  if(sel.some(s=>!s.value)){alert('اختر لكل اسم شخص (أو "تخطّي هذا الاسم")');return}
   sel.forEach(s=>GI.map[GK(GI.unk[+s.dataset.i])]=s.value);gReview()};
 // لكل سطر: رقم الشخص، أو {nw:اسم}، أو تخطي
-const gWho=x=>{const n=x.g||'بدون اسم',k=GK(n),v=GI.map[k]||gFind(n);return v==='__new'?{nw:n}:v==='__skip'?null:{id:v}};
+const gRes=n=>{const k=GK(n),v=GI.map[k]||gFind(n);return v==='__new'?{nw:n}:v==='__skip'||!v?null:{id:v}};
+const gWho=x=>gRes(x.g||'بدون اسم');
+const gWk=w=>w.nw?'n:'+GK(w.nw):'i:'+w.id;
 const gLine=x=>`${esc(x.d||'')} · ${esc(x.p)} · <b>${f2(N(x.m))}</b>${x.pr?' · '+esc(x.pr):''}${x.t?' · '+esc(x.t):''}`;
+const gCLine=x=>`🔹 استلام عهدة: ${esc(x.d||'')} · ${esc(x.p)} · <b>${f2(N(x.m))}</b>`;
 const gReview=()=>{const key=x=>[x.p||'',x.d||'',N(x.m),x.t||'',x.pr||''].join('|');
   // المصاريف القديمة اللي ما معها رقم فاتورة (للربط أول مرة)
   const old=new Map();D.x.forEach(x=>{if(x.g)return;const k=key({...x,p:pnmA('x',x.p)});(old.get(k)||old.set(k,[]).get(k)).push(x)});
-  const grp=new Map();let skp=0,n0=0;
-  GI.rows.forEach((x,i)=>{const w=gWho(x);if(!w){skp++;return}const it={...x,p:w.nw||pnmA('x',w.id),w};const k=x.gid||('#'+i);(grp.get(k)||grp.set(k,[]).get(k)).push(it)});
-  const add=[],att=[],mod=[];let same=0;
+  const grp=new Map();let skp=0;
+  GI.rows.forEach((x,i)=>{const w=gWho(x);if(!w){skp++;return}const it={...x,p:w.nw||pnmA('x',w.id),w};
+    // "عهدة فلان": استلام عهدة لفلان، إلا لو هو نفسه اللي أضاف الفاتورة
+    const cn=gCus(x.pr),cw=cn?gRes(cn):null;if(cw&&gWk(cw)!==gWk(w))it.c={w:cw,p:cw.nw||pnmA('c',cw.id)};
+    const k=x.gid||('#'+i);(grp.get(k)||grp.set(k,[]).get(k)).push(it)});
+  const add=[],addC=[],att=[],mod=[];let same=0;
+  const cOf=(L,gid,sig)=>L.filter(it=>it.c).map(it=>({w:it.c.w,p:it.c.p,d:it.d,m:it.m,t:it.t,gid,gs:sig}));
   grp.forEach((L,gid)=>{const real=!gid.startsWith('#');
     const sig=real?L.map(key).sort().join('¦'):'';
-    const ex=real?D.x.filter(x=>x.g===gid):[];
-    if(ex.length){if(ex[0].gs===sig){same++;return}
-      mod.push({gid,sig,ex,rows:L});return}
+    const ex=real?D.x.filter(x=>x.g===gid):[],exC=real?D.c.filter(x=>x.g===gid):[],wantC=cOf(L,real?gid:'',sig);
+    if(ex.length){
+      if(ex[0].gs===sig){if(wantC.length&&!exC.length)addC.push(...wantC);else same++;return}
+      mod.push({gid,sig,ex,exC,rows:L,cs:wantC});return}
     let hit=0;L.forEach(it=>{const A=old.get(key(it));if(A&&A.length){const o=A.shift();if(real)att.push([o,gid,sig]);hit++}else add.push({...it,gid:real?gid:'',gs:sig})});
-    if(hit&&hit===L.length)same++});
-  GI.add=add;GI.att=att;GI.mod=mod;
-  const nInv=new Set(add.map(x=>x.gid||Math.random())).size;
+    if(!exC.length)addC.push(...wantC);
+    if(hit&&hit===L.length&&!wantC.length)same++});
+  GI.add=add;GI.addC=addC;GI.att=att;GI.mod=mod;
   const info=[same?`${same} فاتورة موجودة من قبل بدون تغيير`:'',skp?`${skp} تخطّيتها`:''].filter(Boolean).join(' · ');
-  if(!add.length&&!mod.length){if(att.length){gDo(true);return}$('md').hidden=true;alert('ما فيه شي جديد ولا معدّل.'+(info?'\n'+info:''));return}
-  const per={};add.forEach(x=>{(per[x.p]=per[x.p]||{n:0,m:0});per[x.p].n++;per[x.p].m+=N(x.m)});
+  if(!add.length&&!addC.length&&!mod.length){if(att.length){gDo(true);return}$('md').hidden=true;alert('ما فيه شي جديد ولا معدّل.'+(info?'\n'+info:''));return}
+  const perT=L=>{const per={};L.forEach(x=>{(per[x.p]=per[x.p]||{n:0,m:0});per[x.p].n++;per[x.p].m+=N(x.m)});return Object.entries(per).map(([n,v])=>`<div>• <b>${esc(n)}</b>: ${v.n} — ${f2(v.m)}</div>`).join('')};
+  const tbx=(L,c)=>`<div style="max-height:26vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="gtb"><tr><th>التاريخ</th><th>الشخص</th><th>المبلغ</th>${c?'':'<th>المشروع</th>'}</tr>
+${L.map(x=>`<tr><td>${esc(x.d||'')}</td><td>${esc(x.p)}</td><td>${f2(N(x.m))}</td>${c?'':`<td>${esc(x.pr||'')}</td>`}</tr>`).join('')}</table></div>`;
   $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 4px">📥 مراجعة الاستيراد من غسان 1</h3>
-${add.length?`<div style="font-size:15px;margin:6px 0 2px">🆕 <b>جديدة:</b> ${add.length} مصروف (${nInv} فاتورة) بمجموع <b>${f2(sum(add))}</b> ريال</div>
-<div style="margin:4px 0 6px;font-size:14px">${Object.entries(per).map(([n,v])=>`<div>• <b>${esc(n)}</b>: ${v.n} مصروف — ${f2(v.m)}</div>`).join('')}</div>
-<div style="max-height:30vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="gtb"><tr><th>التاريخ</th><th>الشخص</th><th>المبلغ</th><th>المشروع</th></tr>
-${add.map(x=>`<tr><td>${esc(x.d||'')}</td><td>${esc(x.p)}</td><td>${f2(N(x.m))}</td><td>${esc(x.pr||'')}</td></tr>`).join('')}</table></div>`:''}
-${mod.length?`<div style="font-size:15px;margin:12px 0 4px">✏️ <b>معدّلة:</b> ${mod.length} فاتورة (ينحدّث المصروف القديم بتعديل غسان 1)</div>
-<div style="max-height:30vh;overflow:auto">${mod.map(m=>`<div class="gmr" style="font-size:13px"><div class="neg">قبل: ${m.ex.map(x=>gLine({...x,p:pnmA('x',x.p)})).join('<br>')}</div><div class="pos">بعد: ${m.rows.map(gLine).join('<br>')}</div></div>`).join('')}</div>`:''}
+${add.length?`<div style="font-size:15px;margin:6px 0 2px">🆕 <b>مصاريف جديدة:</b> ${add.length} بمجموع <b>${f2(sum(add))}</b> ريال</div><div style="margin:4px 0 6px;font-size:14px">${perT(add)}</div>${tbx(add)}`:''}
+${addC.length?`<div style="font-size:15px;margin:12px 0 2px">🔹 <b>استلام عهدة جديد:</b> ${addC.length} بمجموع <b>${f2(sum(addC))}</b> ريال</div><div style="margin:4px 0 6px;font-size:14px">${perT(addC)}</div>${tbx(addC,1)}`:''}
+${mod.length?`<div style="font-size:15px;margin:12px 0 4px">✏️ <b>معدّلة:</b> ${mod.length} فاتورة (ينحدّث القديم بتعديل غسان 1)</div>
+<div style="max-height:30vh;overflow:auto">${mod.map(m=>`<div class="gmr" style="font-size:13px"><div class="neg">قبل: ${[...m.ex.map(x=>gLine({...x,p:pnmA('x',x.p)})),...m.exC.map(x=>gCLine({...x,p:pnmA('c',x.p)}))].join('<br>')}</div><div class="pos">بعد: ${[...m.rows.map(gLine),...m.cs.map(gCLine)].join('<br>')}</div></div>`).join('')}</div>`:''}
 ${info?`<div class="mut" style="font-size:13px;margin-top:8px">${info}</div>`:''}
 <div class="tb" style="margin:10px 0 0"><button class="p" data-act="gok">استيراد ✓</button><button data-act="mdx">إلغاء</button></div></div>`;
   $('md').hidden=false};
 const gPid=(w,made)=>{if(!w.nw)return w.id;const k=GK(w.nw);let pid=made[k]||(D.pc.find(q=>GK(q.n)===k)||{}).id;if(!pid){pid=uid();D.pc.push({id:pid,n:w.nw,ph:''})}return made[k]=pid};
-const gDo=quiet=>{if(!GI||!GI.add)return;const{add,att,mod}=GI;
-  if(!quiet&&!confirm(`تأكيد؟\n${add.length?`إضافة ${add.length} مصروف جديد`:''}${add.length&&mod.length?'\n':''}${mod.length?`تحديث ${mod.length} فاتورة معدّلة`:''}`))return;
+const gDo=quiet=>{if(!GI||!GI.add)return;const{add,addC,att,mod}=GI;
+  const ln=[add.length?`إضافة ${add.length} مصروف جديد`:'',addC.length?`إضافة ${addC.length} استلام عهدة`:'',mod.length?`تحديث ${mod.length} فاتورة معدّلة`:''].filter(Boolean).join('\n');
+  if(!quiet&&!confirm(`تأكيد؟\n${ln}`))return;
   const made={};D.gm=D.gm||{};
   Object.entries(GI.map).forEach(([k,v])=>{if(v!=='__new')D.gm[k]=v});
   att.forEach(([x,g,gs])=>{x.g=g;x.gs=gs});
   const mk=(x,g,gs)=>{const o={id:uid(),p:gPid(x.w,made),d:x.d||'',m:x.m,pr:x.pr||'',t:x.t||''};if(g){o.g=g;o.gs=gs}return o};
-  mod.forEach(m=>{const ids=new Set(m.ex.map(x=>x.id)),at=D.x.findIndex(x=>ids.has(x.id));
-    D.x=D.x.filter(x=>!ids.has(x.id));D.x.splice(Math.min(at,D.x.length),0,...m.rows.map(x=>mk(x,m.gid,m.sig)))});
+  const mkC=x=>{const o={id:uid(),p:gPid(x.w,made),d:x.d||'',m:x.m,t:x.t||''};if(x.gid){o.g=x.gid;o.gs=x.gs}return o};
+  const rep=(arr,olds,news)=>{const ids=new Set(olds.map(x=>x.id)),at=arr.findIndex(x=>ids.has(x.id));const out=arr.filter(x=>!ids.has(x.id));out.splice(at<0?out.length:Math.min(at,out.length),0,...news);return out};
+  mod.forEach(m=>{m.exC.forEach(x=>{if(x.tk&&cloud)cloud.sgDel(x.tk).catch(()=>{})});
+    D.x=rep(D.x,m.ex,m.rows.map(x=>mk(x,m.gid,m.sig)));D.c=rep(D.c,m.exC,m.cs.map(mkC))});
   add.forEach(x=>D.x.push(mk(x,x.gid,x.gs)));
+  addC.forEach(x=>D.c.push(mkC(x)));
   GI=null;$('md').hidden=true;save();render();
-  alert(quiet?'كل الفواتير موجودة من قبل، وتم ربطها برقمها في غسان 1 ✓':`تم الاستيراد من غسان 1 ✓${add.length?`\nجديدة: ${add.length} مصروف`:''}${mod.length?`\nمعدّلة: ${mod.length} فاتورة`:''}`)};
+  alert(quiet?'كل الفواتير موجودة من قبل، وتم ربطها برقمها في غسان 1 ✓':`تم الاستيراد من غسان 1 ✓\n${ln.replace(/إضافة|تحديث/g,'')}`)};
 
 /* ===== الموظفون والصلاحيات (نفس طريقة موقع العقار) ===== */
 const ROL={manager:'مدير (كل الصلاحيات)',viewer:'موظف (عرض بياناته فقط)'};
