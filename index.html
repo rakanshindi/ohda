@@ -41,6 +41,9 @@ body.ro .tb2{grid-template-columns:1fr}
 .tb2 button{padding:8px 6px;font-size:14px;font-weight:600;border-radius:10px;display:flex;align-items:center;justify-content:center;gap:6px;background:#fbfcfb}
 .tb2 button .i{font-size:16px}
 .tb2 .ex{color:#1d6b45;border-color:#9cc9b0}.tb2 .im{color:#3c5a7d;border-color:#a9bcd3}
+.tb2 .gh{grid-column:1/-1;color:#8a6414;border-color:#d9c48a;background:#fdf8ec}
+.gtb{width:100%;border-collapse:collapse;font-size:13px}.gtb td,.gtb th{border-bottom:1px solid var(--line);padding:4px 3px;text-align:right}.gtb th{position:sticky;top:0;background:var(--card)}
+.gmr{display:grid;gap:4px;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
 /* الجداول في الجوال: إزالة الأسهم عشان الكلام ما ينقص */
 @media(max-width:600px){
   main{padding:10px 8px 70px}#top{padding:8px 8px 10px}#nav .sw{padding:8px}
@@ -288,7 +291,7 @@ const pgSec=()=>{const s=G.v,t=G.tab[s],pe=G.pe[s];
                    :t=='c'||t=='l'?[['d','التاريخ','d',27],...pcol(t,17),['m','المبلغ','n',16],['t','ملاحظة','',36],...(RO()?[]:[['sg','التوقيع','S',10]])]
                    :[['d','التاريخ','d',27],...pcol(t,17),['m','المبلغ','n',16],['t','ملاحظة','',42]];
   const tl={x:'المصاريف',c:'العهدة',l:'السلف',r:'التسديد'}[t];
-  return`<div class="sec${s}"><div class="tb2"><button class="ex" data-act="exp" data-s="${s}"><span class="i">⬇</span>كشف ${SEC[s].n} Excel${expLbl(s)}</button><button class="im" data-act="imp" data-a="${t}"><span class="i">⬆</span>استيراد ${tl}</button></div><div class="tb">${addBtn(t,lbl)}${t=='x'?pjSel()+`<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}">`:''}${perSel()}</div>${perDates()}
+  return`<div class="sec${s}"><div class="tb2"><button class="ex" data-act="exp" data-s="${s}"><span class="i">⬇</span>كشف ${SEC[s].n} Excel${expLbl(s)}</button><button class="im" data-act="imp" data-a="${t}"><span class="i">⬆</span>استيراد ${tl}</button>${t=='x'?`<button class="gh" data-act="imp" data-a="g"><span class="i">📥</span>استيراد من غسان 1</button>`:''}</div><div class="tb">${addBtn(t,lbl)}${t=='x'?pjSel()+`<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}">`:''}${perSel()}</div>${perDates()}
 <div id="tt">${tabTot()}</div>
 ${t=='x'?`<details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>`:''}
 ${tbl(t,t=='x'?xScope():pScope(t),cols)}</div>`};
@@ -455,7 +458,7 @@ document.addEventListener('change',e=>{const el=e.target;
   if(el.classList&&el.classList.contains('spc')){updSplit();return}
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;render();return}
   if(el.id=='qs'){G.q=el.value.trim();render();const q=$('qs');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}return}
-  if(el.id=='impFile'){const f=el.files[0],a=G.impA;el.value='';if(a)doImportOne(a,f);else doImport(f);return}
+  if(el.id=='impFile'){const f=el.files[0],a=G.impA;el.value='';if(a=='g'){doImportG(f);return}if(a)doImportOne(a,f);else doImport(f);return}
   if(el.dataset.act=='ren'){const P=D[SEC[el.dataset.s].P],p=P.find(q=>q.id===el.dataset.id),n=el.value.trim();if(!p)return;
     if(!n){el.value=p.n;return}
     if(P.some(q=>q.id!==p.id&&q.n===n)){alert('الاسم موجود');el.value=p.n;return}
@@ -508,6 +511,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
   if(act=='mdx'){$('md').hidden=true;return}
   if(act=='spl'){openSplit(b.dataset.id);return}
   if(act=='spok'){doSplit();return}
+  if(act=='gmap'){gMapNext();return}
+  if(act=='gok'){gDo();return}
   if(act=='del'){if(!confirm('حذف هذا السطر؟'))return;{const it=D[b.dataset.a].find(x=>x.id===b.dataset.id);if(it&&it.tk&&cloud)cloud.sgDel(it.tk).catch(()=>{});if(b.dataset.a=='u'&&D.ush&&MN[b.dataset.id]&&cloud)cloud.shNoteDel(D.ush,b.dataset.id).catch(()=>{})}D[b.dataset.a]=D[b.dataset.a].filter(x=>x.id!==b.dataset.id);save();render();return}
   if(act=='addP'){const s=b.dataset.s,P=D[SEC[s].P],n=(prompt('اسم الشخص الجديد في '+SEC[s].n)||'').trim();if(!n)return;
     if(P.some(p=>p.n===n)){alert('الاسم موجود');return}
@@ -697,6 +702,71 @@ const doImportOne=async(a,f)=>{if(!f)return;let r;
     else{it.p=((x.p&&L.find(q=>q.n===x.p))||{}).id||pe;if(a=='x')it.pr=x.pr||''}
     D[a].push(it)});
   save();render();alert(`تم استيراد ${add.length} سطر في ${TBN[a]}`)};
+
+/* ===== استيراد من موقع غسان 1 (أرشيف الفواتير) إلى المصاريف ===== */
+// يقرأ ملف "تصدير Excel" من غسان 1: كل فاتورة تنزل مصروف على عهدة الموظف اللي أضافها
+// المرفوضة ما تنزل، والمكرر يتخطى، والاسم اللي مو موجود تختار له شخص (والموقع يتذكر اختيارك)
+let GI=null;
+const GK=n=>HN(n).replace(/\s+/g,'');
+const fromGh=async f=>{const w=await xlsxRead(await f.arrayBuffer()),names=Object.keys(w);
+  const isH=r=>{const h=(r||[]).map(HN);return h.includes('الموظف')&&h.some(v=>/^المبلغ/.test(v))};
+  const nm=names.find(n=>(w[n]||[]).slice(0,10).some(isH));if(!nm)return null;
+  const R=w[nm],hi=R.slice(0,10).findIndex(isH),H=R[hi].map(HN),ix=fn=>H.findIndex(h=>h&&fn(h));
+  const C={d:ix(h=>h=='التاريخ'),p:ix(h=>h=='الموظف'),pr:ix(h=>/مشروع|عماره/.test(h)),m:ix(h=>/^المبلغ/.test(h)),t:ix(h=>h=='الملاحظه'),s:ix(h=>h=='الحاله')};
+  const g=(r,i)=>i>=0&&r[i]!=null?r[i]:'';
+  const rows=[];let rej=0;
+  R.slice(hi+1).forEach(r=>{if(!r||!r.some(v=>v!==''&&v!=null))return;
+    if(r.some(v=>/^(ال)?اجمالي|^المجموع|^مجموع/.test(HN(v))))return; // صفوف الإجمالي
+    const m=N(g(r,C.m));if(!m)return;
+    if(/مرفوض/.test(String(g(r,C.s)))){rej++;return}
+    rows.push({d:dt(g(r,C.d)),g:String(g(r,C.p)||'').replace(/\s+/g,' ').trim(),m,pr:String(g(r,C.pr)||'').replace(/\s+/g,' ').trim(),t:String(g(r,C.t)||'')})});
+  return{rows,rej}};
+// الشخص في العهدة: نفس الاسم، وإلا اختيارك السابق
+const gFind=n=>{const k=GK(n),p=D.pc.find(q=>GK(q.n)===k);if(p)return p.id;const v=(D.gm||{})[k];if(v==='__skip'||(v&&D.pc.some(q=>q.id===v)))return v;return''};
+const doImportG=async f=>{if(!f)return;let r;
+  try{r=await fromGh(f)}catch(e){alert('تعذر قراءة الملف. لازم يكون ملف Excel (xlsx)');return}
+  if(!r){alert('هذا الملف مو من موقع غسان 1.\nمن موقع غسان 1 اضغط "📊 تصدير Excel" وارفع الملف اللي ينزل.');return}
+  if(!r.rows.length){alert('ما لقيت فواتير في الملف'+(r.rej?` (فيه ${r.rej} فاتورة مرفوضة وما تنستورد)`:''));return}
+  GI={rows:r.rows,rej:r.rej,map:{}};
+  const unk=[...new Set(r.rows.map(x=>x.g||'بدون اسم'))].filter(n=>!gFind(n));
+  if(unk.length)gMapOpen(unk);else gReview()};
+const gMapOpen=unk=>{GI.unk=unk;const L=[...D.pc].sort((a,b)=>a.n.localeCompare(b.n,'ar'));
+  $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 4px">📥 استيراد من غسان 1</h3>
+<div class="mut" style="font-size:13px">هذي الأسماء مو موجودة في العهدة. اختر لكل اسم الشخص اللي تنزل فواتيره على عهدته:</div>
+${unk.map((n,i)=>`<div class="gmr"><b>${esc(n)}</b><select class="gms" data-i="${i}"><option value="">— اختر —</option>${L.map(p=>`<option value="${p.id}">${esc(p.n)}</option>`).join('')}<option value="__new">➕ أضفه شخص جديد باسم «${esc(n)}»</option><option value="__skip">⏭ لا تستورد فواتيره</option></select></div>`).join('')}
+<div class="mut" style="font-size:12px;margin:4px 0 10px">الموقع يتذكر اختيارك للمرات الجاية.</div>
+<div class="tb" style="margin:0"><button class="p" data-act="gmap">التالي ←</button><button data-act="mdx">إلغاء</button></div></div>`;
+  $('md').hidden=false};
+const gMapNext=()=>{if(!GI)return;const sel=[...document.querySelectorAll('.gms')];
+  if(sel.some(s=>!s.value)){alert('اختر لكل اسم شخص (أو "لا تستورد فواتيره")');return}
+  sel.forEach(s=>GI.map[GK(GI.unk[+s.dataset.i])]=s.value);gReview()};
+// لكل سطر: رقم الشخص، أو {new:اسم}، أو تخطي
+const gWho=x=>{const n=x.g||'بدون اسم',k=GK(n),v=GI.map[k]||gFind(n);return v==='__new'?{nw:n}:v==='__skip'?null:{id:v}};
+const gReview=()=>{const key=x=>[x.p||'',x.d||'',N(x.m),x.t||'',x.pr||''].join('|');
+  const have=new Map();D.x.forEach(x=>{const k=key({...x,p:pnmA('x',x.p)});have.set(k,(have.get(k)||0)+1)});
+  const add=[];let dup=0,skp=0;
+  GI.rows.forEach(x=>{const w=gWho(x);if(!w){skp++;return}const pn=w.nw||pnmA('x',w.id),it={...x,p:pn,w};
+    const k=key(it),c=have.get(k)||0;if(c>0){have.set(k,c-1);dup++}else add.push(it)});
+  GI.add=add;
+  const info=[dup?`${dup} موجودة من قبل (ما راح تتكرر)`:'',GI.rej?`${GI.rej} مرفوضة`:'',skp?`${skp} تخطّيتها`:''].filter(Boolean).join(' · ');
+  if(!add.length){$('md').hidden=true;alert('ما فيه شي جديد يضاف.'+(info?'\n'+info:''));return}
+  const per={};add.forEach(x=>{(per[x.p]=per[x.p]||{n:0,m:0});per[x.p].n++;per[x.p].m+=N(x.m)});
+  $('md').innerHTML=`<div class="mdb"><h3 style="margin:0 0 4px">📥 مراجعة الاستيراد من غسان 1</h3>
+<div style="font-size:15px;margin:4px 0">سيضاف <b>${add.length}</b> مصروف بمجموع <b>${f2(sum(add))}</b> ريال</div>
+${info?`<div class="mut" style="font-size:13px">تم تخطي: ${info}</div>`:''}
+<div style="margin:8px 0;font-size:14px">${Object.entries(per).map(([n,v])=>`<div>• <b>${esc(n)}</b>: ${v.n} مصروف — ${f2(v.m)}</div>`).join('')}</div>
+<div style="max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:8px"><table class="gtb"><tr><th>التاريخ</th><th>الشخص</th><th>المبلغ</th><th>المشروع</th></tr>
+${add.map(x=>`<tr><td>${esc(x.d||'')}</td><td>${esc(x.p)}</td><td>${f2(N(x.m))}</td><td>${esc(x.pr||'')}</td></tr>`).join('')}</table></div>
+<div class="tb" style="margin:10px 0 0"><button class="p" data-act="gok">استيراد ✓</button><button data-act="mdx">إلغاء</button></div></div>`;
+  $('md').hidden=false};
+const gDo=()=>{if(!GI||!GI.add)return;
+  if(!confirm(`تأكيد إضافة ${GI.add.length} مصروف في العهدة؟`))return;
+  const made={};D.gm=D.gm||{};
+  Object.entries(GI.map).forEach(([k,v])=>{if(v!=='__new')D.gm[k]=v});
+  GI.add.forEach(x=>{let pid=x.w.id;
+    if(x.w.nw){const k=GK(x.w.nw);pid=made[k]||(D.pc.find(q=>GK(q.n)===k)||{}).id;if(!pid){pid=uid();D.pc.push({id:pid,n:x.w.nw,ph:''});}made[k]=pid}
+    D.x.push({id:uid(),p:pid,d:x.d||'',m:x.m,pr:x.pr||'',t:x.t||''})});
+  const n=GI.add.length;GI=null;$('md').hidden=true;save();render();alert(`تم استيراد ${n} مصروف من غسان 1 ✓`)};
 
 /* ===== الموظفون والصلاحيات (نفس طريقة موقع العقار) ===== */
 const ROL={manager:'مدير (كل الصلاحيات)',viewer:'موظف (عرض بياناته فقط)'};
