@@ -42,6 +42,7 @@ body.ro .tb2{grid-template-columns:1fr}
 .tb2 button .i{font-size:16px}
 .tb2 .ex{color:#1d6b45;border-color:#9cc9b0}.tb2 .im{color:#3c5a7d;border-color:#a9bcd3}
 .tb2 .gh{grid-column:1/-1;color:#8a6414;border-color:#d9c48a;background:#fdf8ec}
+.tb2 .as{grid-column:1/-1;color:#1f5c57;border-color:#9fc4bf;background:#eef6f5}
 .gtb{width:100%;border-collapse:collapse;font-size:13px}.gtb td,.gtb th{border-bottom:1px solid var(--line);padding:4px 3px;text-align:right}.gtb th{position:sticky;top:0;background:var(--card)}
 .gmr{display:grid;gap:4px;margin:8px 0;padding:8px;border:1px solid var(--line);border-radius:8px}
 /* الجداول في الجوال: إزالة الأسهم عشان الكلام ما ينقص */
@@ -291,7 +292,7 @@ const pgSec=()=>{const s=G.v,t=G.tab[s],pe=G.pe[s];
                    :t=='c'||t=='l'?[['d','التاريخ','d',27],...pcol(t,17),['m','المبلغ','n',16],['t','ملاحظة','',36],...(RO()?[]:[['sg','التوقيع','S',10]])]
                    :[['d','التاريخ','d',27],...pcol(t,17),['m','المبلغ','n',16],['t','ملاحظة','',42]];
   const tl={x:'المصاريف',c:'العهدة',l:'السلف',r:'التسديد'}[t];
-  return`<div class="sec${s}"><div class="tb2"><button class="ex" data-act="exp" data-s="${s}"><span class="i">⬇</span>كشف ${SEC[s].n} Excel${expLbl(s)}</button><button class="im" data-act="imp" data-a="${t}"><span class="i">⬆</span>استيراد ${tl}</button>${t=='x'?`<button class="gh" data-act="imp" data-a="g"><span class="i">📥</span>استيراد من غسان 1</button>`:''}</div><div class="tb">${addBtn(t,lbl)}${t=='x'?pjSel()+`<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}">`:''}${perSel()}</div>${perDates()}
+  return`<div class="sec${s}"><div class="tb2"><button class="ex" data-act="exp" data-s="${s}"><span class="i">⬇</span>كشف ${SEC[s].n} Excel${expLbl(s)}</button><button class="im" data-act="imp" data-a="${t}"><span class="i">⬆</span>استيراد ${tl}</button>${t=='x'?`<button class="gh" data-act="imp" data-a="g"><span class="i">📥</span>استيراد من غسان 1</button>`+(RO()?'':`<button class="as" data-act="asx"><span class="i">📤</span>إكسل لأساسي${G.pj?' ('+esc(pjLbl())+')':' (كل مشروع بملف)'}</button>`):''}</div><div class="tb">${addBtn(t,lbl)}${t=='x'?pjSel()+`<input id="qs" placeholder="🔍 بحث" value="${esc(G.q)}">`:''}${perSel()}</div>${perDates()}
 <div id="tt">${tabTot()}</div>
 ${t=='x'?`<details class="dt"><summary>المجموع حسب المشروع</summary><div id="pj">${projHtml()}</div></details>`:''}
 ${tbl(t,t=='x'?xScope():pScope(t),cols)}</div>`};
@@ -523,6 +524,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     if(!confirm(n?`هذا الشخص عنده ${n} سطر في ${S.n}. حذفه يحذف كل بياناته في ${S.n}. متأكد؟`:'حذف الشخص؟'))return;
     [S.in,S.out].forEach(k=>D[k].forEach(x=>{if(x.p===id&&x.tk&&cloud)cloud.sgDel(x.tk).catch(()=>{})}));D[S.P]=D[S.P].filter(p=>p.id!==id);[S.in,S.out].forEach(k=>D[k]=D[k].filter(x=>x.p!==id));if(G.pe[s]===id)G.pe[s]='';save();render();return}
   if(act=='exp'){exportX(b.dataset.s||null);return}
+  if(act=='asx'){exportAs();return}
   if(act=='imp'){G.impA=b.dataset.a||'';$('impFile').click();return}
   if(act=='out'){cloud.out();return}
 });
@@ -588,6 +590,23 @@ const mkSheet=(name,head,types,data,widths,tab,total)=>{
   if(total!=null){const n=data.length+1,last=Math.max(n,2);
     rows.push(types.map((t,ci)=>ci==0?{v:'الإجمالي',s:6}:t=='n'&&total.includes(ci)?{v:data.reduce((s,r)=>s+N(r[ci]),0),f:`SUM(${colL(ci)}2:${colL(ci)}${last})`,s:7}:{v:'',s:6}))}
   return[name,rows,widths,tab,total!=null]};
+/* ===== إكسل لأساسي: المصاريف بس، كل مشروع بملف باسمه (يستورد في أساسي من "استيراد إكسل" داخل المكان المناسب) ===== */
+// بدون صف إجمالي عشان أساسي ما يقراه كحركة. التصنيف ينكتب لو موجود وإلا يبقى فاضي
+const exportAs=async()=>{if(RO())return;
+  const L=pScope('x').filter(pjOk);if(!L.length){alert('ما فيه مصاريف للتصدير بهذا الفلتر');return}
+  const nm=pjNames(),grp=new Map();
+  L.forEach(x=>{const k=PK(x.pr),n=k?(nm[k]||String(x.pr).trim()):'بدون مشروع';(grp.get(n)||grp.set(n,[]).get(n)).push(x)});
+  const G2=[...grp.entries()].sort((a,b)=>a[0].localeCompare(b[0],'ar'));
+  if(G2.length>1&&!confirm(`راح ينزل ${G2.length} ملف (ملف لكل مشروع):\n${G2.map(([n,a])=>'• '+n+' ('+a.length+')').join('\n')}\n\nإذا سألك الجوال عن تنزيل أكثر من ملف وافق.\nتكمل؟`))return;
+  const per=G.m!='all'&&(G.f||G.t)?'-'+(G.f||'')+'-الى-'+(G.t||''):'';
+  for(const [n,a] of G2){
+    const rows=sortA(a).map(x=>{const who=pnmA('x',x.p),t=String(x.t||'').trim();return[x.d||'','مصروف',x.m,x.cat||x.ct||'',who+(t?' — '+t:'')]});
+    const sh=mkSheet('لأساسي',['التاريخ','النوع','المبلغ','التصنيف','الملاحظة'],['d','t','n','t','t'],rows,[14,10,16,18,50],'1F5C57',null);
+    const el=document.createElement('a');el.href=URL.createObjectURL(xlsxMake([sh]));
+    el.download=(n+per).replace(/[\\/:*?"<>|]/g,'')+'-لأساسي-'+today()+'.xlsx';document.body.appendChild(el);el.click();el.remove();
+    setTimeout(()=>URL.revokeObjectURL(el.href),5000);
+    if(G2.length>1)await new Promise(r=>setTimeout(r,700))}
+};
 const exportX=sOnly=>{const sheets=[];
   (sOnly?(sOnly=='u'?[]:[sOnly]):['c','l']).forEach(s=>{const S=SEC[s],pe=sOnly?G.pe[s]:'',people=D[S.P].filter(p=>!pe||p.id===pe);
     const fl=!!sOnly,own=a=>sortA((pe?D[a].filter(x=>x.p===pe):D[a]).filter(x=>!fl||(inR(x.d)&&(a!='x'||pjOk(x))))),P=a=>x=>pnmA(a,x.p);
