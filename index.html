@@ -196,13 +196,31 @@ const sortA=a=>a.slice().sort((p,q)=>(p.d||'9999').localeCompare(q.d||'9999'));
 const sortD=a=>a.slice().sort((p,q)=>(q.d||'').localeCompare(p.d||''));
 
 /* ===== الحفظ ===== */
-let cloud=null,lastJson='',saveT=null;
+let cloud=null,lastJson='',saveT=null,flying='',chain=Promise.resolve();
+// lastJson = آخر نسخة وصلت من السحابة (الأساس). ما ينحفظ شي قبل ما توصل، وإذا جهاز ثاني حفظ بعدها ندمج التعديلين بدل ما نمسح شغله
 const setSt=t=>{const e=$('st');if(e)e.textContent=t};
+const merge3=(bj,mj,tj)=>{if(tj===bj||tj===mj)return mj;if(mj===bj)return tj;
+  const B=norm(JSON.parse(bj)),M=norm(JSON.parse(mj)),T=norm(JSON.parse(tj)),eqv=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+  const L=['pc','pl','c','x','l','r','u'];
+  L.forEach(k=>{const mp=a=>new Map(a.map(x=>[x.id,x])),b=mp(B[k]),m=mp(M[k]),t=mp(T[k]);
+    const out=T[k].filter(x=>m.has(x.id)||!b.has(x.id)).map(x=>{const mine=m.get(x.id),old=b.get(x.id);return mine&&!eqv(mine,old)?mine:x});
+    M[k].forEach(x=>{if(t.has(x.id))return;const old=b.get(x.id);if(!old||!eqv(x,old))out.push(x)});
+    T[k]=out});
+  // حركة باقية لشخص انحذف من جهاز ثاني: نرجّع الشخص عشان ما تضيع الحركة
+  [['pc',['c','x']],['pl',['l','r']]].forEach(([P,ks])=>{const h=new Set(T[P].map(p=>p.id));ks.forEach(k=>T[k].forEach(x=>{if(h.has(x.p))return;const p=M[P].concat(B[P]).find(q=>q.id===x.p);if(p){h.add(p.id);T[P].push(p)}}))});
+  new Set([...Object.keys(B),...Object.keys(M)]).forEach(k=>{if(!L.includes(k)&&!eqv(M[k],B[k])){if(M[k]===undefined)delete T[k];else T[k]=M[k]}});
+  return JSON.stringify(T)};
+const pushNow=()=>chain=chain.then(async()=>{const j=JSON.stringify(D);if(!lastJson||j===lastJson)return;
+  const base=lastJson;let res;
+  try{res=await cloud.set(base,j,x=>flying=x)}catch(e){flying='';setSt('⚠ لم يُحفظ: '+(e.code||e.message));if(!/permission/.test(e.code||'')&&!saveT)saveT=setTimeout(()=>{saveT=null;pushNow()},5000);return}
+  const now=JSON.stringify(D);lastJson=res;flying='';
+  if(res!==j){D=norm(JSON.parse(merge3(j,now,res)));render()}
+  if(now!==j){save();return}
+  setSt('✓ تم الحفظ في السحابة');if(D.ush)cloud.shSet(D.ush,uItems()).catch(()=>{})});
 const save=()=>{if(RO())return;
-  const j=JSON.stringify(D);
-  if(!ON){try{localStorage.setItem('ohad_data',j)}catch(e){}return}
-  setSt('… جاري الحفظ');clearTimeout(saveT);
-  saveT=setTimeout(async()=>{try{await cloud.set(j);lastJson=j;setSt('✓ تم الحفظ في السحابة');if(D.ush)cloud.shSet(D.ush,uItems()).catch(()=>{})}catch(e){setSt('⚠ لم يُحفظ: '+(e.code||e.message))}},700);
+  if(!ON){try{localStorage.setItem('ohad_data',JSON.stringify(D))}catch(e){}return}
+  if(!lastJson){setSt('⚠ لم يُحفظ: البيانات ما وصلت من السحابة بعد');return}
+  setSt('… جاري الحفظ');clearTimeout(saveT);saveT=setTimeout(()=>{saveT=null;pushNow()},700);
 };
 
 /* ===== أدوات الواجهة ===== */
@@ -890,15 +908,19 @@ const boot=async()=>{
     if(!ON){$('app').innerHTML='<div class="empty">الموقع غير مربوط بالسحابة</div>';return}}
   if(!ON){try{D=norm(JSON.parse(localStorage.getItem('ohad_data')||'{}'))}catch(e){D=norm({})}render();return}
   const base='https://www.gstatic.com/firebasejs/10.12.2/';
-  const [{initializeApp},{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signInAnonymously,signOut},{getFirestore,doc,getDoc,onSnapshot,deleteField,setDoc,updateDoc,deleteDoc,collection,serverTimestamp}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+  const [{initializeApp},{getAuth,onAuthStateChanged,signInWithEmailAndPassword,signInAnonymously,signOut},{getFirestore,doc,getDoc,onSnapshot,deleteField,setDoc,updateDoc,deleteDoc,collection,serverTimestamp,runTransaction}]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
   const app=initializeApp(CFG),db=getFirestore(app),sref=t=>doc(db,'sign',t);
   /* ===== صفحة توقيع الموظف (بدون تسجيل دخول) ===== */
   const hRef=t=>doc(db,'share',t);
   if(mQ){mgrPage(mQ,{watch:cb=>onSnapshot(hRef(mQ),s=>cb(s.exists()?s.data():null),()=>cb(null)),note:(id,t)=>updateDoc(hRef(mQ),{['n.'+id]:t?{t,at:serverTimestamp()}:deleteField()})});return}
   if(tkQ){signPage(tkQ,{get:()=>getDoc(sref(tkQ)),sign:img=>updateDoc(sref(tkQ),{st:'ok',at:serverTimestamp(),img})});return}
-  const auth=getAuth(app),ref=doc(db,'data','main'),stRef=c=>doc(db,'staff',c),pdRef=c=>doc(db,'pending',c),seRef=()=>doc(db,'sessions',auth.currentUser.uid);
+  const auth=getAuth(app),ref=doc(db,'data','live'),stRef=c=>doc(db,'staff',c),pdRef=c=>doc(db,'pending',c),seRef=()=>doc(db,'sessions',auth.currentUser.uid);
   const LSK='ohda_code';
-  cloud={set:j=>setDoc(ref,{json:j,upd:serverTimestamp()}),out:async()=>{try{localStorage.removeItem(LSK)}catch(e){}await signOut(auth);location.reload()},
+  // الحفظ: يقرأ نسخة السحابة الحالية أول ويدمج معها، ويرفض الحفظ بدون نت. وأول حفظ في اليوم ياخذ نسخة احتياطية (bk_01 إلى bk_31)
+  cloud={set:(base,j,fly)=>runTransaction(db,async tx=>{const day=today(),bk=doc(db,'data','bk_'+day.slice(8)),s=await tx.get(ref),b=await tx.get(bk);
+      const cur=s.exists()?s.data().json:'',out=cur?merge3(base,j,cur):j;fly(out);
+      if(cur&&(!b.exists()||b.data().day!==day))tx.set(bk,{json:cur,day,upd:serverTimestamp()});
+      if(out!==cur)tx.set(ref,{json:out,upd:serverTimestamp()});return out}),out:async()=>{try{localStorage.removeItem(LSK)}catch(e){}await signOut(auth);location.reload()},
     sgPut:(t,d,isNew)=>isNew?setDoc(sref(t),{...d,st:'wait',img:'',at:null,cr:serverTimestamp()}):updateDoc(sref(t),d),
     sgReset:t=>updateDoc(sref(t),{st:'wait',img:'',at:null}),
     sgDel:t=>deleteDoc(sref(t)),
@@ -949,9 +971,10 @@ const boot=async()=>{
     if(ME.code)unsubs.push(onSnapshot(stRef(ME.code),s=>{if(busy)return;if(!s.exists()){alert('تم إيقاف هذا الحساب');cloud.out();return}
       const d=s.data();if(d.role!==ME.role||(d.pc||'')!==ME.pc||(d.pl||'')!==ME.pl||d.name!==ME.name){Object.assign(ME,{role:d.role=='manager'?'manager':'viewer',name:d.name||'',pc:d.pc||'',pl:d.pl||'',phone:d.phone||''});restart()}},()=>{}));
     unsubs.push(onSnapshot(ref,async s=>{
-      if(!s.exists()){if(RO()){D=norm({});render();return}let old={};try{old=JSON.parse(localStorage.getItem('ohad_data')||'{}')}catch(e){}D=norm(old);lastJson=JSON.stringify(D);try{await cloud.set(lastJson)}catch(e){setSt('⚠ '+(e.code||e.message))}render();setSt('✓ متصل');return}
+      if(!s.exists()){if(s.metadata.fromCache){setSt('… بانتظار الاتصال بالسحابة');return}
+        if(first){D=norm({});if(!RO())lastJson=JSON.stringify(D);first=false;render();setSt('✓ متصل')}return}
       if(s.metadata.hasPendingWrites)return;
-      const j=s.data().json;if(j===lastJson&&!first)return;
+      const j=s.data().json;if((j===lastJson||j===flying)&&!first)return;if(!first&&!RO()&&(flying||saveT||JSON.stringify(D)!==lastJson)){if(!flying&&!saveT)save();return}
       const ae=document.activeElement;if(!first&&!RO()&&ae&&/INPUT|SELECT/.test(ae.tagName)&&ae.closest('#app,#top'))return;
       try{const d=norm(JSON.parse(j));D=RO()?viewOnly(d):d}catch(e){return}
       if(RO()){G.pe.c=ME.pc;G.pe.l=ME.pl}
