@@ -241,10 +241,16 @@ const cell=(a,it,f,type)=>{
   if(type=='o'){const v=it[f]=='داخل'||it[f]=='خارج'?it[f]:'';return`<select class="osel ${v=='داخل'?'o-cr':v=='خارج'?'o-dr':''}" ${at}>${['','خارج','داخل'].map(o=>`<option value="${o}"${o==v?' selected':''}>${o?OL(o):'—'}</option>`).join('')}</select>`}
   return`<textarea rows="1" class="ta" ${at}>${esc(it[f])}</textarea>`;
 };
+// ترتيب السطور يثبت طول ما أنت في الصفحة: تعديل التاريخ ما يحرّك السطر، والسطر الجديد يبقى فوق.
+// الترتيب حسب التاريخ ينعاد لما تنتقل لصفحة ثانية أو تغيّر الفلتر أو تستورد (ORD={})
+let ORD={};
+const ordRows=(a,items)=>{if(!ORD[a])ORD[a]=sortD(D[a]).map(x=>x.id);
+  const have=new Set(ORD[a]);D[a].forEach(x=>{if(!have.has(x.id))ORD[a].unshift(x.id)});
+  const ix=new Map(ORD[a].map((id,i)=>[id,i]));return items.slice().sort((p,q)=>ix.get(p.id)-ix.get(q.id))};
 const tbl=(a,items,cols)=>{
   if(!items.length)return'<div class="empty">لا يوجد شي هنا بعد</div>';
   const W=cols.reduce((s,c)=>s+c[3],0);
-  return`<div class="tw"><table><colgroup>${cols.map(c=>`<col style="width:${(c[3]/W*100).toFixed(1)}%">`).join('')}<col style="width:26px"></colgroup><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>${sortD(items).map(it=>`<tr>${cols.map(c=>`<td>${cell(a,it,c[0],c[2])}</td>`).join('')}<td><button class="x" data-act="del" data-a="${a}" data-id="${it.id}">×</button></td></tr>`).join('')}</table></div>`;
+  return`<div class="tw"><table><colgroup>${cols.map(c=>`<col style="width:${(c[3]/W*100).toFixed(1)}%">`).join('')}<col style="width:26px"></colgroup><tr>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th></th></tr>${ordRows(a,items).map(it=>`<tr>${cols.map(c=>`<td>${cell(a,it,c[0],c[2])}</td>`).join('')}<td><button class="x" data-act="del" data-a="${a}" data-id="${it.id}">×</button></td></tr>`).join('')}</table></div>`;
 };
 const addBtn=(a,l)=>`<button class="p add" data-act="add" data-a="${a}">+ ${l}</button>`;
 const pcol=(a,w)=>G.pe[secOf(a)]?[]:[['p','الشخص','P',w]];
@@ -478,7 +484,7 @@ const doSplit=()=>{const it=D.x.find(x=>x.id===SPID);if(!it)return;const L=spNam
 /* ===== الأحداث ===== */
 document.addEventListener('change',e=>{const el=e.target;
   if(el.classList&&el.classList.contains('osel')){el.classList.toggle('o-cr',el.value=='داخل');el.classList.toggle('o-dr',el.value=='خارج')}
-  if(el.id=='pm'){G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
+  if(el.id=='pm'){ORD={};G.m=el.value;if(G.m!='custom'){[G.f,G.t]=pRange(G.m)}render();return}
   if(el.id=='pjs'){G.pj=el.value;render();return}
   if(el.classList&&el.classList.contains('spc')){updSplit();return}
   if(el.id=='pff'||el.id=='pft'){G.f=$('pff').value;G.t=$('pft').value;render();return}
@@ -498,14 +504,14 @@ document.addEventListener('change',e=>{const el=e.target;
     if(!confirm(`⚠️ تعديل المبلغ\nمن ${f2(N(it.m))} إلى ${el.value.trim()===''?'فاضي':f2(N(el.value))}\nمتأكد؟`)){el.value=it.m;return}}
   it[f]=isN?(el.value.trim()===''?'':N(el.value)):el.value;if(isN)el.value=it[f];
   save();
-  if(f=='d'||f=='p')render();else sumRefresh();
+  if(f=='p')render();else{sumRefresh();if(f=='d')updSg()}
 });
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b||b.tagName=='INPUT')return;const act=b.dataset.act;
   if(RO()&&!['go','tab','exp','out','me','mdx'].includes(act))return;
   if(act.startsWith('st')){stClick(b,act);return}
   if(act=='me'){openMe();return}
-  if(act=='go'){$('md').hidden=true;G.v=b.dataset.v;G.mg=false;render();window.scrollTo(0,0);return}
-  if(act=='pe'){G.pe[G.v]=b.dataset.id;render();return}
+  if(act=='go'){ORD={};$('md').hidden=true;G.v=b.dataset.v;G.mg=false;render();window.scrollTo(0,0);return}
+  if(act=='pe'){ORD={};G.pe[G.v]=b.dataset.id;render();return}
   if(act=='mg'){G.mg=!G.mg;render();return}
   if(act=='pjren'){const k=b.dataset.k,old=pjNames()[k]||k,L=D.x.filter(x=>PK(x.pr)===k);
     const n=(prompt(`الاسم الجديد لمشروع "${old}"\n(${L.length} مصروف بيتغير اسم مشروعها)\nلو كتبت اسم مشروع موجود، ينضمون له.`,old)||'').replace(/\s+/g,' ').trim();
@@ -513,7 +519,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
     const ex=Object.entries(pjNames()).find(([kk])=>kk===PK(n)&&kk!==k);const fin=ex?ex[1]:n;
     L.forEach(x=>x.pr=fin);D.x.filter(x=>PK(x.pr)===PK(fin)).forEach(x=>x.pr=fin);
     if(G.pj===k)G.pj=PK(fin);save();render();alert(ex?`تم دمج "${old}" مع "${fin}"`:`تم تغيير الاسم إلى "${fin}"`);return}
-  if(act=='tab'){G.tab[G.v]=b.dataset.t;render();window.scrollTo(0,0);return}
+  if(act=='tab'){ORD={};G.tab[G.v]=b.dataset.t;render();window.scrollTo(0,0);return}
   if(act=='add'){const a=b.dataset.a,id=uid();
     if(a!='u'&&!PL(a).length){alert('أضف شخص أول من زر ✎ الأشخاص');G.mg=true;render();return}
     const o={id,d:today(),m:'',t:''};
@@ -686,7 +692,7 @@ const doImport=async f=>{if(!f)return;let o;try{o=await fromXlsx(f);o.c=[];o.x=[
     if(a=='x')it.pr=x.pr||'';
     if(a=='u'){it.o=x.o||'';it.s=x.s||''}
     D[a].push(it)});
-  save();render();alert('تم الاستيراد')};
+  ORD={};save();render();alert('تم الاستيراد')};
 
 /* ===== استيراد خانة وحدة (العهدة / المصاريف / السلف / التسديد / المجهول) ===== */
 const TBN={c:'العهدة',x:'المصاريف',l:'السلف',r:'التسديد',u:'المبالغ المجهولة'};
@@ -744,7 +750,7 @@ const doImportOne=async(a,f)=>{if(!f)return;let r;
     if(a=='u'){it.o=x.o||'';it.s=x.s||''}
     else{it.p=((x.p&&L.find(q=>q.n===x.p))||{}).id||pe;if(a=='x')it.pr=x.pr||''}
     D[a].push(it)});
-  save();render();alert(`تم استيراد ${add.length} سطر في ${TBN[a]}`)};
+  ORD={};save();render();alert(`تم استيراد ${add.length} سطر في ${TBN[a]}`)};
 
 /* ===== استيراد من موقع غسان 1 (أرشيف الفواتير) إلى المصاريف ===== */
 // يقرأ ملف "تصدير Excel" من غسان 1: كل فاتورة تنزل مصروف على عهدة الموظف اللي أضافها (بكل حالاتها)
